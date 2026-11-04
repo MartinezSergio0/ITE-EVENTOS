@@ -530,6 +530,51 @@ async function consultarConstancia() {
     return;
   }
 
+  loading.value = true;
+  searched.value = false;
+  resultType.value = "";
+
+  // =====================================================
+  // EJEMPLOS TEMPORALES PARA PROBAR LA VISTA
+  // =====================================================
+
+  const ejemplos = {
+    // CONSTANCIA NO VALIDADA
+    "25871463": {
+      nombre: "Participante de prueba",
+      folio: "25871463",
+      constanciaDisponible: false,
+      urlConstancia: null
+    },
+
+    // CONSTANCIA VALIDADA
+    "25871464": {
+      nombre: "Participante de prueba",
+      folio: "25871464",
+      constanciaDisponible: true,
+      urlConstancia: null
+    }
+  };
+
+  // Si el folio es uno de los ejemplos, mostrar el resultado
+  if (ejemplos[folio.value]) {
+
+    constancia.value = ejemplos[folio.value];
+
+    resultType.value = constancia.value.constanciaDisponible
+      ? "available"
+      : "pending";
+
+    searched.value = true;
+    loading.value = false;
+
+    return;
+  }
+
+  // =====================================================
+  // CONSULTA REAL AL BACKEND
+  // =====================================================
+
   if (!API_URL || !EVENTO_ID) {
     console.error(
       "Falta configurar API_URL o no se recibio el ID del evento."
@@ -537,12 +582,9 @@ async function consultarConstancia() {
 
     resultType.value = "connection-error";
     searched.value = true;
+    loading.value = false;
     return;
   }
-
-  loading.value = true;
-  searched.value = false;
-  resultType.value = "";
 
   constancia.value = {
     nombre: "",
@@ -553,7 +595,6 @@ async function consultarConstancia() {
 
   try {
 
-    // Endpoint propuesto para que el backend consulte por folio.
     const response = await fetch(
       `${API_URL}/eventos/${EVENTO_ID}/constancias/consulta/${encodeURIComponent(folio.value)}`,
       {
@@ -564,7 +605,6 @@ async function consultarConstancia() {
       }
     );
 
-    // Participante no encontrado.
     if (response.status === 404) {
       resultType.value = "not-found";
       searched.value = true;
@@ -577,7 +617,6 @@ async function consultarConstancia() {
 
     const data = await response.json();
 
-    // Guardar los datos recibidos.
     constancia.value = {
       nombre: data.nombre || "",
       folio: data.folio || folio.value,
@@ -585,7 +624,6 @@ async function consultarConstancia() {
       urlConstancia: data.urlConstancia || null
     };
 
-    // No mostrar asistencias ni reglas internas.
     if (constancia.value.constanciaDisponible) {
       resultType.value = "available";
     } else {
