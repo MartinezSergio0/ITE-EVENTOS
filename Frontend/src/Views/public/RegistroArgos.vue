@@ -1250,6 +1250,14 @@ const empresas = [
     capacidad: 30,
     turno: "Matutino"
   },
+  {
+    id: 45,
+    nombre: "RAPID MANUFACTURING (matutino)",
+    horario: "9:00",
+    capacidad: 20,
+    turno: "Matutino"
+  },
+
 
   // TURNO VESPERTINO
   {
