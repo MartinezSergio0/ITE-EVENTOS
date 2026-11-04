@@ -359,7 +359,7 @@
 
                 <router-link
                     class="secondary"
-                    :to="'/constancia/' + event.id"
+                    :to="'/constancia-argos/' + event.id"
                 >
                     🎓 Consultar constancia
                 </router-link>

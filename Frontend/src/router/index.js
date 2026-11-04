@@ -18,6 +18,7 @@ import ConsultarFolioView from "../Views/public/RecuperarFolio.vue";
 
 import RegistroEscala from "../Views/public/RegistroEscala.vue";
 import RegistroArgos from "../Views/public/RegistroArgos.vue";
+import ConstanciaArgosView from "../Views/public/ConstanciaArgosView.vue";
 
 
 // ==========================================
@@ -325,8 +326,13 @@ const routes = [
     name: "EstadoPagoFolio",
 
     component: EstadoPagoView
-  }
+  },
 
+  {
+  path: "/constancia-argos/:eventId",
+  name: "ConstanciaArgos",
+  component: ConstanciaArgosView
+},
 ];
 
 
