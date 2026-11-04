@@ -613,897 +613,448 @@ async function consultarConstancia() {
 
 <style scoped>
 
-
-/* =====================================================
-   RESET Y GENERAL
-===================================================== */
-
-* {
-  box-sizing: border-box;
-}
+/* =========================================
+   CONTENEDOR PRINCIPAL
+========================================= */
 
 .constancia-page {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #f4f8fc, #eaf2fb);
-  color: #26384d;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(59, 130, 246, 0.10), transparent 30%),
+    radial-gradient(circle at 90% 85%, rgba(212, 175, 55, 0.10), transparent 28%),
+    linear-gradient(135deg, #f4f7fc 0%, #eaf0f9 100%);
+  color: #172554;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
 }
 
-.background-decoration {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.decoration-one {
-  width: 420px;
-  height: 420px;
-  background: rgba(37, 99, 235, 0.035);
-  top: 130px;
-  left: -230px;
-}
-
-.decoration-two {
-  width: 360px;
-  height: 360px;
-  background: rgba(37, 99, 235, 0.035);
-  bottom: 30px;
-  right: -200px;
-}
-
-/* =====================================================
+/* =========================================
    HEADER
-===================================================== */
+========================================= */
 
-.page-header {
-  position: relative;
-  z-index: 2;
-  background: linear-gradient(135deg, #123b68, #174a83, #2869aa);
-  color: white;
-  box-shadow: 0 5px 20px rgba(15, 48, 82, 0.12);
-}
-
-.header-container {
-  max-width: 1180px;
-  min-height: 105px;
-  margin: auto;
-  padding: 20px 30px;
+.constancia-header {
+  width: 100%;
+  background: linear-gradient(110deg, #101f43 0%, #17366d 55%, #1e4b85 100%);
+  padding: 22px 7%;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
+  box-shadow: 0 5px 22px rgba(15, 35, 75, 0.20);
+  border-bottom: 3px solid #c9a44c;
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: rgba(255, 255, 255, 0.88);
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
-  transition: all 0.25s ease;
-}
-
-.back-link:hover {
-  color: white;
-  transform: translateX(-4px);
-}
-
-.back-icon {
-  font-size: 23px;
-}
-
-.brand {
+.header-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 15px;
 }
 
-.brand-logo {
-  width: 48px;
-  height: 48px;
+.header-logo {
+  width: 52px;
+  height: 52px;
   display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.12);
-  color: white;
-  font-size: 18px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #e5c878, #b88c32);
+  color: #14264b;
+  font-size: 22px;
   font-weight: 900;
-  letter-spacing: 1px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 
-.brand-info {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.brand-info strong {
-  color: white;
-  font-size: 17px;
-  letter-spacing: 1.5px;
-}
-
-.brand-info span {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 9px;
-  font-weight: 700;
+.header-brand strong {
+  display: block;
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 800;
   letter-spacing: 2px;
 }
 
-/* =====================================================
-   CONTENIDO PRINCIPAL
-===================================================== */
+.header-brand span {
+  display: block;
+  margin-top: 4px;
+  color: #cbd8ed;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+}
 
-.main-content {
+.header-label {
+  color: #e7d29a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+/* =========================================
+   CONTENIDO
+========================================= */
+
+.constancia-main {
   width: 100%;
   max-width: 1100px;
-  margin: 0 auto;
-  padding: 65px 24px 55px;
-  position: relative;
-  z-index: 1;
-  flex: 1;
+  margin: auto;
+  padding: 65px 24px 75px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-/* =====================================================
-   PRESENTACION
-===================================================== */
-
-.hero-section {
+.constancia-intro {
   text-align: center;
-  margin-bottom: 38px;
+  max-width: 650px;
+  margin-bottom: 35px;
 }
 
-.hero-badge {
+.constancia-badge {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 9px 16px;
-  border: 1px solid #cbdced;
+  gap: 8px;
+  padding: 8px 17px;
   border-radius: 30px;
-  background: #e8f1fb;
-  color: #41658d;
-  font-size: 10px;
+  background: #e3ebf8;
+  border: 1px solid #cbd9ef;
+  color: #24477e;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 1.2px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
 }
 
-.badge-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #2869aa;
-  box-shadow: 0 0 0 4px rgba(40, 105, 170, 0.10);
-}
-
-.hero-section h1 {
-  margin: 22px 0 12px;
-  color: #17385f;
-  font-size: clamp(34px, 5vw, 46px);
-  font-weight: 800;
+.constancia-intro h1 {
+  margin: 20px 0 12px;
+  color: #14264b;
+  font-size: clamp(30px, 5vw, 43px);
+  font-weight: 850;
   line-height: 1.15;
-  letter-spacing: -1.5px;
+  letter-spacing: -1.2px;
 }
 
-.hero-section h1 span {
-  color: #2869aa;
-}
-
-.hero-description {
-  max-width: 550px;
-  margin: auto;
-  color: #718096;
-  font-size: 14px;
+.constancia-intro p {
+  color: #64748b;
+  font-size: 15px;
   line-height: 1.8;
 }
 
-/* =====================================================
-   TARJETA PRINCIPAL
-===================================================== */
+/* =========================================
+   TARJETA DE CONSULTA
+========================================= */
 
-.consultation-card {
+.constancia-card {
   width: 100%;
-  max-width: 650px;
-  margin: auto;
+  max-width: 560px;
   padding: 40px;
-  border: 1px solid #e0e8f1;
-  border-radius: 20px;
-  background: #ffffff;
-  box-shadow: 0 15px 40px rgba(23, 56, 95, 0.09);
-  transition: box-shadow 0.25s ease;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e1e8f2;
+  border-radius: 24px;
+  box-shadow:
+    0 20px 55px rgba(28, 50, 90, 0.10),
+    0 3px 10px rgba(28, 50, 90, 0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+.constancia-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: linear-gradient(90deg, #17366d, #c9a44c, #17366d);
 }
 
 .card-icon {
-  width: 65px;
-  height: 65px;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 22px;
-  border: 1px solid #dce8f5;
-  border-radius: 17px;
-  background: #edf4fc;
-  color: #245e9d;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #e9f0fb, #dce7f7);
+  color: #1d477f;
+  font-size: 28px;
+  box-shadow: inset 0 0 0 1px #d3dfef;
 }
 
-.card-heading h2 {
-  margin: 0 0 10px;
-  color: #17385f;
+.constancia-card h2 {
+  margin-bottom: 10px;
+  color: #172b50;
   font-size: 22px;
   font-weight: 800;
+  text-align: center;
 }
 
-.card-heading p {
-  margin: 0 0 30px;
-  color: #78869a;
-  font-size: 13px;
-  line-height: 1.8;
+.constancia-card > p {
+  margin-bottom: 28px;
+  color: #718096;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: center;
 }
 
-/* =====================================================
+/* =========================================
    FORMULARIO
-===================================================== */
+========================================= */
 
-.form-group {
-  margin-bottom: 22px;
-}
-
-.form-group label {
+.constancia-card label {
   display: block;
-  margin-bottom: 9px;
-  color: #263d58;
+  margin-bottom: 10px;
+  color: #344563;
   font-size: 13px;
   font-weight: 750;
 }
 
-.input-wrapper {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  padding: 0 16px;
-  border: 1px solid #d8e1ec;
-  border-radius: 11px;
-  background: #ffffff;
+.folio-input,
+.constancia-card input {
+  width: 100%;
+  height: 54px;
+  padding: 0 17px;
+  border: 1.5px solid #d9e2ef;
+  border-radius: 12px;
+  background: #f9fbfe;
+  color: #172b50;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 1px;
+  outline: none;
   transition: all 0.25s ease;
 }
 
-.input-wrapper:focus-within {
-  border-color: #2869aa;
-  box-shadow: 0 0 0 4px rgba(40, 105, 170, 0.10);
-}
-
-.input-wrapper.input-error {
-  border-color: #dc5555;
-  box-shadow: 0 0 0 3px rgba(220, 85, 85, 0.08);
-}
-
-.input-icon {
-  display: flex;
-  align-items: center;
-  margin-right: 13px;
-  color: #8998aa;
-}
-
-.input-wrapper input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: #263d58;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.input-wrapper input::placeholder {
-  color: #a5afbd;
+.folio-input::placeholder,
+.constancia-card input::placeholder {
+  color: #a3afbf;
   font-weight: 400;
+  letter-spacing: 0;
 }
 
-.input-wrapper input:disabled {
-  opacity: 0.6;
+.folio-input:focus,
+.constancia-card input:focus {
+  background: #ffffff;
+  border-color: #28558f;
+  box-shadow: 0 0 0 4px rgba(40, 85, 143, 0.11);
 }
 
-.clear-input {
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 50%;
-  background: #f1f5f9;
-  color: #718096;
-  font-size: 22px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.clear-input:hover {
-  background: #e2eaf3;
-  color: #174a83;
-}
-
-.input-help {
-  display: block;
-  margin-top: 9px;
-  color: #929eae;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.error-message {
-  display: block;
-  margin-top: 9px;
-  color: #d34b4b;
-  font-size: 11px;
+.input-error {
+  margin-top: 8px;
+  color: #dc2626;
+  font-size: 12px;
   font-weight: 600;
 }
 
-/* =====================================================
-   BOTON DE CONSULTA
-===================================================== */
+/* =========================================
+   BOTÓN CONSULTAR
+========================================= */
 
-.search-button {
+.btn-consultar,
+.constancia-card button {
   width: 100%;
   min-height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
+  margin-top: 20px;
   border: none;
-  border-radius: 11px;
-  background: linear-gradient(100deg, #174a83, #2869aa);
+  border-radius: 12px;
+  background: linear-gradient(110deg, #17366d, #24558f);
   color: #ffffff;
-  font-family: inherit;
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 800;
+  letter-spacing: 0.4px;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(23, 74, 131, 0.17);
+  box-shadow: 0 7px 18px rgba(23, 54, 109, 0.22);
   transition: all 0.25s ease;
 }
 
-.search-button:hover:not(:disabled) {
-  background: linear-gradient(100deg, #123b68, #174a83);
+.btn-consultar:hover,
+.constancia-card button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 9px 22px rgba(23, 74, 131, 0.23);
+  background: linear-gradient(110deg, #102954, #1c477e);
+  box-shadow: 0 11px 23px rgba(23, 54, 109, 0.28);
 }
 
-.search-button:disabled {
+.btn-consultar:disabled,
+.constancia-card button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
   transform: none;
 }
 
-.spinner {
-  width: 19px;
-  height: 19px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: white;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
+/* =========================================
+   ESTADOS DE CONSULTA
+========================================= */
+
+.resultado {
+  margin-top: 25px;
+  padding: 20px;
+  border-radius: 15px;
+  text-align: center;
+  animation: aparecer 0.3s ease;
 }
 
-@keyframes spin {
+.resultado h3 {
+  margin-bottom: 7px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.resultado p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.not-found {
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.connection-error {
+  background: #fff8eb;
+  border: 1px solid #f5d7a1;
+  color: #92400e;
+}
+
+.pending {
+  background: #fff9e9;
+  border: 1px solid #f0d995;
+  color: #805d12;
+}
+
+.available {
+  background: #effaf3;
+  border: 1px solid #b9e5c8;
+  color: #17663b;
+}
+
+/* =========================================
+   TARJETA DE CONSTANCIA DISPONIBLE
+========================================= */
+
+.document-card {
+  margin-top: 20px;
+  padding: 23px;
+  background: #ffffff;
+  border: 1px solid #d8e6dc;
+  border-radius: 16px;
+  box-shadow: 0 7px 20px rgba(30, 80, 50, 0.06);
+}
+
+.document-card h3 {
+  color: #174b30;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.document-card p {
+  margin-top: 7px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.document-card a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 49px;
+  margin-top: 17px;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #17683d, #21864f);
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: all 0.25s ease;
+}
+
+.document-card a:hover {
+  transform: translateY(-2px);
+  background: #125631;
+  box-shadow: 0 7px 16px rgba(23, 104, 61, 0.2);
+}
+
+/* =========================================
+   LOADING
+========================================= */
+
+.loading-spinner {
+  width: 28px;
+  height: 28px;
+  margin: 20px auto;
+  border: 3px solid #dce6f3;
+  border-top-color: #1e4b85;
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
   to {
     transform: rotate(360deg);
   }
 }
 
-/* =====================================================
-   RESULTADOS
-===================================================== */
-
-.result-box {
-  margin-top: 30px;
-  padding: 27px 0 5px;
-  text-align: center;
-  animation: appear 0.3s ease;
-}
-
-@keyframes appear {
+@keyframes aparecer {
   from {
     opacity: 0;
-    transform: translateY(9px);
+    transform: translateY(8px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-.result-divider {
-  height: 1px;
-  margin-bottom: 28px;
-  background: #e6edf4;
-}
+/* =========================================
+   FOOTER
+========================================= */
 
-.result-status-icon {
-  width: 64px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 16px;
-  border-radius: 50%;
-}
-
-.pending-icon {
-  background: #fff5df;
-  color: #b7791f;
-}
-
-.success-icon {
-  background: #e4f6ed;
-  color: #16845a;
-}
-
-.status-label {
-  display: inline-block;
-  margin-bottom: 12px;
-  font-size: 10px;
-  font-weight: 850;
-  letter-spacing: 1.3px;
-}
-
-.pending-label {
-  color: #b7791f;
-}
-
-.success-label {
-  color: #16845a;
-}
-
-.result-box h3 {
-  margin: 0 0 11px;
-  color: #203954;
-  font-size: 20px;
-  font-weight: 800;
-}
-
-.result-box > p {
-  max-width: 440px;
-  margin: 0 auto 22px;
-  color: #78869a;
-  font-size: 13px;
+.constancia-footer {
+  margin-top: auto;
+  padding: 23px 20px;
+  background: #101f43;
+  border-top: 3px solid #c9a44c;
+  color: #cbd5e1;
+  text-align: center;
+  font-size: 12px;
   line-height: 1.8;
 }
 
-.result-pending {
-  border-top: none;
-}
-
-.success-divider {
-  background: #e4eee8;
-}
-
-/* =====================================================
-   AVISOS
-===================================================== */
-
-.notice-box {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 20px;
-  padding: 16px;
-  border: 1px solid #dce8f5;
-  border-radius: 12px;
-  background: #f1f7ff;
-  color: #536b85;
-  font-size: 12px;
-  line-height: 1.7;
-  text-align: left;
-}
-
-.notice-icon {
-  width: 21px;
-  height: 21px;
-  min-width: 21px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #dce9f8;
-  color: #245e9d;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-/* =====================================================
-   DOCUMENTO
-===================================================== */
-
-.document-card {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  margin: 25px 0 18px;
-  padding: 19px;
-  border: 1px solid #dce5ef;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #fbfdff, #f3f7fc);
-  text-align: left;
-  transition: all 0.25s ease;
-}
-
-.document-card:hover {
-  border-color: #bfd3e8;
-  box-shadow: 0 6px 18px rgba(23, 74, 131, 0.07);
-}
-
-.document-icon {
-  width: 52px;
-  height: 52px;
-  min-width: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #dce8f5;
-  border-radius: 12px;
-  background: #eaf2fb;
-  color: #2869aa;
-}
-
-.document-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.document-info strong {
-  color: #29425e;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.document-info span {
-  color: #718096;
-  font-size: 12px;
-}
-
-.document-info small {
-  color: #9aa5b3;
-  font-size: 10px;
-}
-
-.document-check {
-  width: 27px;
-  height: 27px;
-  min-width: 27px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #e3f5eb;
-  color: #16845a;
-  font-size: 14px;
-  font-weight: 900;
-}
-
-/* =====================================================
-   DESCARGAR CONSTANCIA
-===================================================== */
-
-.download-button {
-  width: 100%;
-  min-height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
-  border-radius: 11px;
-  background: linear-gradient(100deg, #174a83, #2869aa);
+.constancia-footer strong {
   color: #ffffff;
-  text-decoration: none;
-  font-size: 14px;
   font-weight: 750;
-  box-shadow: 0 6px 16px rgba(23, 74, 131, 0.16);
-  transition: all 0.25s ease;
 }
 
-.download-button:hover {
-  background: linear-gradient(100deg, #123b68, #174a83);
-  transform: translateY(-2px);
-  box-shadow: 0 9px 20px rgba(23, 74, 131, 0.22);
-}
-
-/* =====================================================
-   ERRORES
-===================================================== */
-
-.result-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 15px;
-  padding: 23px 0 0;
-  border-top: 1px solid #e6edf4;
-  text-align: left;
-}
-
-.result-icon {
-  width: 39px;
-  height: 39px;
-  min-width: 39px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: 17px;
-  font-weight: 900;
-}
-
-.error-icon {
-  background: #fff0f0;
-  color: #d34b4b;
-}
-
-.result-content {
-  flex: 1;
-}
-
-.result-content h3 {
-  margin: 2px 0 7px;
-  color: #203954;
-  font-size: 15px;
-  font-weight: 800;
-}
-
-.result-content p {
-  margin: 0;
-  color: #78869a;
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-/* =====================================================
-   AYUDA
-===================================================== */
-
-.help-section {
-  max-width: 650px;
-  display: flex;
-  align-items: flex-start;
-  gap: 15px;
-  margin: 24px auto 0;
-  padding: 21px;
-  border: 1px solid #dce8f5;
-  border-radius: 14px;
-  background: #edf4fb;
-}
-
-.help-icon {
-  display: flex;
-  align-items: center;
-  margin-top: 2px;
-  color: #4776a6;
-}
-
-.help-section strong {
-  color: #355575;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.help-section p {
-  margin: 6px 0 0;
-  color: #74869b;
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-/* =====================================================
-   FOOTER
-===================================================== */
-
-.page-footer {
-  position: relative;
-  z-index: 1;
-  padding: 28px 20px;
-  border-top: 1px solid #e0e8f1;
-  background: #ffffff;
-  text-align: center;
-}
-
-.footer-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  color: #294968;
-  font-size: 13px;
-  font-weight: 850;
-  letter-spacing: 1.2px;
-}
-
-.footer-logo span {
-  width: 26px;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  background: #174a83;
-  color: #ffffff;
-  font-size: 10px;
-}
-
-.page-footer p {
-  margin: 11px 0 6px;
-  color: #8793a3;
-  font-size: 11px;
-}
-
-.footer-copy {
-  color: #a4adba;
-  font-size: 10px;
-}
-
-/* =====================================================
+/* =========================================
    RESPONSIVE
-===================================================== */
-
-@media (max-width: 768px) {
-  .main-content {
-    padding: 48px 20px 42px;
-  }
-
-  .consultation-card {
-    padding: 30px;
-  }
-
-  .hero-section {
-    margin-bottom: 30px;
-  }
-}
+========================================= */
 
 @media (max-width: 600px) {
-  .header-container {
-    min-height: 75px;
-    padding: 14px 17px;
+  .constancia-header {
+    padding: 18px 20px;
   }
 
-  .back-link {
-    gap: 5px;
-    font-size: 11px;
-  }
-
-  .brand {
-    gap: 8px;
-  }
-
-  .brand-logo {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    font-size: 15px;
-  }
-
-  .brand-info strong {
-    font-size: 14px;
-  }
-
-  .brand-info span {
-    font-size: 8px;
-  }
-
-  .main-content {
-    padding: 42px 15px 35px;
-  }
-
-  .hero-section {
-    margin-bottom: 26px;
-  }
-
-  .hero-section h1 {
-    margin-top: 19px;
-    font-size: 35px;
-  }
-
-  .hero-description {
-    font-size: 12px;
-  }
-
-  .hero-badge {
-    padding: 8px 11px;
-    font-size: 8px;
-  }
-
-  .consultation-card {
-    padding: 25px 19px;
-    border-radius: 16px;
-  }
-
-  .card-icon {
-    width: 55px;
-    height: 55px;
-  }
-
-  .card-heading h2 {
-    font-size: 19px;
-  }
-
-  .card-heading p {
-    font-size: 12px;
-  }
-
-  .input-wrapper {
-    height: 52px;
-    padding: 0 12px;
-  }
-
-  .search-button,
-  .download-button {
-    min-height: 51px;
-    font-size: 13px;
-  }
-
-  .document-card {
-    gap: 10px;
-    padding: 13px;
-  }
-
-  .document-icon {
-    width: 43px;
-    height: 43px;
-    min-width: 43px;
-  }
-
-  .document-info strong {
-    font-size: 11px;
-  }
-
-  .document-info span {
-    font-size: 10px;
-  }
-
-  .document-info small {
-    font-size: 9px;
-  }
-
-  .help-section {
-    padding: 16px;
-    gap: 11px;
-  }
-
-  .help-section p {
-    font-size: 11px;
-  }
-
-  .result-box h3 {
-    font-size: 17px;
-  }
-
-  .result-box > p {
-    font-size: 12px;
-  }
-
-  .page-footer {
-    padding: 23px 15px;
-  }
-}
-
-@media (max-width: 380px) {
-  .brand-info {
+  .header-label {
     display: none;
   }
 
-  .consultation-card {
-    padding: 22px 16px;
+  .constancia-main {
+    padding: 45px 16px 55px;
   }
 
-  .hero-section h1 {
+  .constancia-card {
+    padding: 30px 22px;
+    border-radius: 19px;
+  }
+
+  .constancia-intro h1 {
     font-size: 31px;
   }
+
 }
 
-
 </style>
+
