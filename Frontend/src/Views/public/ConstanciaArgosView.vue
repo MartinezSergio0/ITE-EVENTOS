@@ -613,382 +613,485 @@ async function consultarConstancia() {
 
 <style scoped>
 
+
 /* =========================================
-   CONTENEDOR PRINCIPAL
+   DISEÑO GENERAL
 ========================================= */
 
 .constancia-page {
+  --navy: #0b1d3a;
+  --navy-light: #153969;
+  --blue: #1764a5;
+  --blue-light: #eaf4ff;
+  --gold: #d5ad55;
+  --gold-light: #fff5dc;
+  --text: #172b49;
+  --muted: #64748b;
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
+
   background:
-    radial-gradient(circle at 10% 10%, rgba(59, 130, 246, 0.10), transparent 30%),
-    radial-gradient(circle at 90% 85%, rgba(212, 175, 55, 0.10), transparent 28%),
-    linear-gradient(135deg, #f4f7fc 0%, #eaf0f9 100%);
-  color: #172554;
+    radial-gradient(ellipse at 5% 25%, rgba(70, 151, 235, .17), transparent 35%),
+    radial-gradient(ellipse at 95% 65%, rgba(218, 177, 89, .15), transparent 32%),
+    linear-gradient(135deg, #f8fbff 0%, #edf4fc 48%, #f8faff 100%);
+
+  color: var(--text);
   font-family: 'Inter', 'Segoe UI', sans-serif;
+}
+
+/* Decoraciones del fondo */
+
+.background-decoration {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(2px);
+}
+
+.decoration-one {
+  width: 420px;
+  height: 420px;
+  top: 220px;
+  left: -270px;
+  background: radial-gradient(circle, rgba(47, 133, 216, .12), transparent 70%);
+}
+
+.decoration-two {
+  width: 500px;
+  height: 500px;
+  right: -300px;
+  bottom: 100px;
+  background: radial-gradient(circle, rgba(213, 173, 85, .13), transparent 70%);
 }
 
 /* =========================================
    HEADER
 ========================================= */
 
-.constancia-header {
+.page-header {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  background: linear-gradient(110deg, #101f43 0%, #17366d 55%, #1e4b85 100%);
-  padding: 22px 7%;
+  background: linear-gradient(110deg, #081a35 0%, #102c53 55%, #174777 100%);
+  border-bottom: 3px solid var(--gold);
+  box-shadow: 0 8px 28px rgba(8, 26, 53, .20);
+}
+
+.header-container {
+  width: min(1200px, 92%);
+  min-height: 88px;
+  margin: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  box-shadow: 0 5px 22px rgba(15, 35, 75, 0.20);
-  border-bottom: 3px solid #c9a44c;
+  gap: 25px;
 }
 
-.header-brand {
-  display: flex;
+.back-link {
+  display: inline-flex;
   align-items: center;
-  gap: 15px;
+  gap: 10px;
+  color: #dce9f8;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 650;
+  transition: .25s ease;
 }
 
-.header-logo {
-  width: 52px;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 15px;
-  background: linear-gradient(145deg, #e5c878, #b88c32);
-  color: #14264b;
-  font-size: 22px;
-  font-weight: 900;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-}
-
-.header-brand strong {
-  display: block;
+.back-link:hover {
   color: #ffffff;
+  transform: translateX(-4px);
+}
+
+.back-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.20);
+  border-radius: 10px;
+  background: rgba(255,255,255,.08);
   font-size: 19px;
-  font-weight: 800;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.brand-logo {
+  width: 49px;
+  height: 49px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ffe5a0, #c69a3e);
+  color: #10294d;
+  font-size: 21px;
+  font-weight: 950;
+  box-shadow: 0 5px 18px rgba(213,173,85,.25);
+}
+
+.brand-info strong {
+  display: block;
+  color: white;
+  font-size: 19px;
+  font-weight: 850;
   letter-spacing: 2px;
 }
 
-.header-brand span {
+.brand-info span {
   display: block;
-  margin-top: 4px;
-  color: #cbd8ed;
-  font-size: 11px;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-}
-
-.header-label {
-  color: #e7d29a;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.8px;
-  text-transform: uppercase;
+  margin-top: 3px;
+  color: #d8e5f5;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 3px;
 }
 
 /* =========================================
-   CONTENIDO
+   CONTENIDO PRINCIPAL
 ========================================= */
 
-.constancia-main {
-  width: 100%;
-  max-width: 1100px;
-  margin: auto;
-  padding: 65px 24px 75px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.main-content {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 1050px);
+  margin: 0 auto;
+  padding: 68px 24px 65px;
 }
 
-.constancia-intro {
+/* =========================================
+   PRESENTACION
+========================================= */
+
+.hero-section {
+  max-width: 720px;
+  margin: 0 auto 38px;
   text-align: center;
-  max-width: 650px;
-  margin-bottom: 35px;
 }
 
-.constancia-badge {
+.hero-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 17px;
-  border-radius: 30px;
-  background: #e3ebf8;
-  border: 1px solid #cbd9ef;
-  color: #24477e;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-}
-
-.constancia-intro h1 {
-  margin: 20px 0 12px;
-  color: #14264b;
-  font-size: clamp(30px, 5vw, 43px);
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 19px;
+  border: 1px solid #c5dcf5;
+  border-radius: 50px;
+  background: rgba(255,255,255,.78);
+  color: #17558b;
+  box-shadow: 0 5px 18px rgba(36, 100, 160, .08);
+  font-size: 10px;
   font-weight: 850;
-  line-height: 1.15;
-  letter-spacing: -1.2px;
+  letter-spacing: 1.6px;
 }
 
-.constancia-intro p {
-  color: #64748b;
+.badge-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d4a63f;
+  box-shadow: 0 0 0 4px rgba(212,166,63,.16);
+}
+
+.hero-section h1 {
+  margin: 24px 0 15px;
+  color: var(--navy);
+  font-size: clamp(38px, 6vw, 57px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -2px;
+}
+
+.hero-section h1 span {
+  display: block;
+  background: linear-gradient(100deg, #16477d, #2382c9 55%, #b88b36);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-description {
+  max-width: 590px;
+  margin: 0 auto;
+  color: #5e718b;
   font-size: 15px;
-  line-height: 1.8;
+  line-height: 1.9;
 }
 
 /* =========================================
    TARJETA DE CONSULTA
 ========================================= */
 
-.constancia-card {
-  width: 100%;
-  max-width: 560px;
-  padding: 40px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid #e1e8f2;
-  border-radius: 24px;
-  box-shadow:
-    0 20px 55px rgba(28, 50, 90, 0.10),
-    0 3px 10px rgba(28, 50, 90, 0.04);
+.consultation-card {
   position: relative;
+  width: min(100%, 590px);
+  margin: 0 auto;
+  padding: 39px 43px 42px;
   overflow: hidden;
+
+  border: 1px solid rgba(255,255,255,.95);
+  border-radius: 25px;
+
+  background: rgba(255,255,255,.94);
+
+  box-shadow:
+    0 25px 65px rgba(24, 57, 99, .12),
+    0 5px 18px rgba(24, 57, 99, .05),
+    inset 0 1px 0 white;
+
+  backdrop-filter: blur(15px);
 }
 
-.constancia-card::before {
+.consultation-card::before {
   content: "";
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 5px;
-  background: linear-gradient(90deg, #17366d, #c9a44c, #17366d);
+  background: linear-gradient(
+    90deg,
+    #0c2547,
+    #267fc0,
+    #d7ae59,
+    #267fc0,
+    #0c2547
+  );
+}
+
+.consultation-card::after {
+  content: "";
+  position: absolute;
+  top: -110px;
+  right: -110px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(48,132,202,.08), transparent 70%);
+  pointer-events: none;
 }
 
 .card-icon {
-  width: 62px;
-  height: 62px;
-  margin: 0 auto 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 19px;
-  background: linear-gradient(145deg, #e9f0fb, #dce7f7);
-  color: #1d477f;
-  font-size: 28px;
-  box-shadow: inset 0 0 0 1px #d3dfef;
+  width: 67px;
+  height: 67px;
+  margin: 0 auto 19px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+
+  background: linear-gradient(145deg, #edf6ff, #dcecff);
+  border: 1px solid #d4e6f9;
+  color: #1b5c96;
+
+  box-shadow:
+    0 8px 20px rgba(30, 91, 148, .10),
+    inset 0 1px 0 white;
 }
 
-.constancia-card h2 {
-  margin-bottom: 10px;
-  color: #172b50;
-  font-size: 22px;
-  font-weight: 800;
-  text-align: center;
+.card-icon svg {
+  width: 30px;
+  height: 30px;
 }
 
-.constancia-card > p {
-  margin-bottom: 28px;
-  color: #718096;
-  font-size: 14px;
-  line-height: 1.7;
+.card-heading {
   text-align: center;
+  margin-bottom: 29px;
+}
+
+.card-heading h2 {
+  margin: 0 0 10px;
+  color: var(--navy);
+  font-size: 23px;
+  font-weight: 850;
+  letter-spacing: -.5px;
+}
+
+.card-heading p {
+  max-width: 390px;
+  margin: auto;
+  color: #718198;
+  font-size: 13px;
+  line-height: 1.8;
 }
 
 /* =========================================
    FORMULARIO
 ========================================= */
 
-.constancia-card label {
+.form-group {
+  margin-bottom: 21px;
+}
+
+.form-group label {
   display: block;
   margin-bottom: 10px;
-  color: #344563;
+  color: #263c5b;
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 800;
 }
 
-.folio-input,
-.constancia-card input {
-  width: 100%;
-  height: 54px;
-  padding: 0 17px;
-  border: 1.5px solid #d9e2ef;
-  border-radius: 12px;
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 57px;
+  border: 1.5px solid #dce5f0;
+  border-radius: 13px;
   background: #f9fbfe;
-  color: #172b50;
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: 1px;
-  outline: none;
-  transition: all 0.25s ease;
+  transition: .25s ease;
 }
 
-.folio-input::placeholder,
-.constancia-card input::placeholder {
-  color: #a3afbf;
-  font-weight: 400;
+.input-wrapper:focus-within {
+  border-color: #3483bd;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(52,131,189,.12);
+}
+
+.input-icon {
+  width: 53px;
+  min-width: 53px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  color: #3476ad;
+  border-right: 1px solid #e5edf6;
+}
+
+.input-wrapper input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+  padding: 0 15px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #183653;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.input-wrapper input::placeholder {
+  color: #a1afbf;
+  font-weight: 450;
   letter-spacing: 0;
 }
 
-.folio-input:focus,
-.constancia-card input:focus {
-  background: #ffffff;
-  border-color: #28558f;
-  box-shadow: 0 0 0 4px rgba(40, 85, 143, 0.11);
+.input-wrapper input:disabled {
+  cursor: not-allowed;
+}
+
+.clear-input {
+  width: 35px;
+  height: 35px;
+  margin-right: 9px;
+  border: none;
+  border-radius: 9px;
+  background: #eaf0f7;
+  color: #65758b;
+  font-size: 22px;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.clear-input:hover {
+  background: #dce8f5;
+  color: #173c67;
+}
+
+.input-help {
+  display: block;
+  margin-top: 9px;
+  color: #8a99ac;
+  font-size: 11px;
+  line-height: 1.6;
 }
 
 .input-error {
-  margin-top: 8px;
-  color: #dc2626;
-  font-size: 12px;
-  font-weight: 600;
+  border-color: #e36a6a !important;
+  background: #fff7f7;
+  box-shadow: 0 0 0 3px rgba(227,106,106,.10);
 }
 
-/* =========================================
-   BOTÓN CONSULTAR
-========================================= */
-
-.btn-consultar,
-.constancia-card button {
-  width: 100%;
-  min-height: 54px;
-  margin-top: 20px;
-  border: none;
-  border-radius: 12px;
-  background: linear-gradient(110deg, #17366d, #24558f);
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  cursor: pointer;
-  box-shadow: 0 7px 18px rgba(23, 54, 109, 0.22);
-  transition: all 0.25s ease;
-}
-
-.btn-consultar:hover,
-.constancia-card button:hover {
-  transform: translateY(-2px);
-  background: linear-gradient(110deg, #102954, #1c477e);
-  box-shadow: 0 11px 23px rgba(23, 54, 109, 0.28);
-}
-
-.btn-consultar:disabled,
-.constancia-card button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* =========================================
-   ESTADOS DE CONSULTA
-========================================= */
-
-.resultado {
-  margin-top: 25px;
-  padding: 20px;
-  border-radius: 15px;
-  text-align: center;
-  animation: aparecer 0.3s ease;
-}
-
-.resultado h3 {
-  margin-bottom: 7px;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.resultado p {
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.not-found {
-  background: #fff5f5;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-}
-
-.connection-error {
-  background: #fff8eb;
-  border: 1px solid #f5d7a1;
-  color: #92400e;
-}
-
-.pending {
-  background: #fff9e9;
-  border: 1px solid #f0d995;
-  color: #805d12;
-}
-
-.available {
-  background: #effaf3;
-  border: 1px solid #b9e5c8;
-  color: #17663b;
-}
-
-/* =========================================
-   TARJETA DE CONSTANCIA DISPONIBLE
-========================================= */
-
-.document-card {
-  margin-top: 20px;
-  padding: 23px;
-  background: #ffffff;
-  border: 1px solid #d8e6dc;
-  border-radius: 16px;
-  box-shadow: 0 7px 20px rgba(30, 80, 50, 0.06);
-}
-
-.document-card h3 {
-  color: #174b30;
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.document-card p {
+.error-message {
+  display: block;
   margin-top: 7px;
-  color: #64748b;
-  font-size: 13px;
+  color: #c03939;
+  font-size: 12px;
+  font-weight: 650;
 }
 
-.document-card a {
-  display: inline-flex;
+/* =========================================
+   BOTON DE CONSULTA
+========================================= */
+
+.search-button {
+  width: 100%;
+  min-height: 55px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  width: 100%;
-  min-height: 49px;
-  margin-top: 17px;
-  border-radius: 11px;
-  background: linear-gradient(110deg, #17683d, #21864f);
+  gap: 11px;
+
+  border: 1px solid #1b4f80;
+  border-radius: 13px;
+
+  background: linear-gradient(110deg, #102c50, #17619b 65%, #1e75ad);
   color: white;
-  font-size: 13px;
+
+  font-size: 14px;
   font-weight: 800;
-  text-decoration: none;
-  transition: all 0.25s ease;
+  letter-spacing: .3px;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 8px 19px rgba(17, 65, 111, .22),
+    inset 0 1px 0 rgba(255,255,255,.16);
+
+  transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
 }
 
-.document-card a:hover {
-  transform: translateY(-2px);
-  background: #125631;
-  box-shadow: 0 7px 16px rgba(23, 104, 61, 0.2);
+.search-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  filter: brightness(1.12);
+  box-shadow: 0 13px 25px rgba(17,65,111,.28);
+}
+
+.search-button:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.search-button:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.search-button svg {
+  flex-shrink: 0;
 }
 
 /* =========================================
-   LOADING
+   SPINNER
 ========================================= */
 
-.loading-spinner {
-  width: 28px;
-  height: 28px;
-  margin: 20px auto;
-  border: 3px solid #dce6f3;
-  border-top-color: #1e4b85;
+.spinner {
+  width: 19px;
+  height: 19px;
+  border: 2px solid rgba(255,255,255,.35);
+  border-top-color: white;
   border-radius: 50%;
-  animation: girar 0.8s linear infinite;
+  animation: girar .7s linear infinite;
 }
 
 @keyframes girar {
@@ -997,11 +1100,413 @@ async function consultarConstancia() {
   }
 }
 
+/* =========================================
+   RESULTADOS
+========================================= */
+
+.result-box {
+  position: relative;
+  margin-top: 27px;
+  padding: 26px 23px;
+  border-radius: 18px;
+  text-align: center;
+  animation: aparecer .4s ease both;
+}
+
+.result-divider {
+  width: 48px;
+  height: 3px;
+  margin: -26px auto 25px;
+  border-radius: 10px;
+  background: #e2bd65;
+}
+
+.result-content h3,
+.result-box h3 {
+  margin: 10px 0 9px;
+  font-size: 17px;
+  font-weight: 850;
+  letter-spacing: -.3px;
+}
+
+.result-content p,
+.result-box > p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.result-icon,
+.result-status-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 13px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.status-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 50px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+}
+
+/* =========================================
+   NO ENCONTRADO Y ERROR
+========================================= */
+
+.result-error {
+  background: linear-gradient(145deg, #fffafa, #fff1f1);
+  border: 1px solid #f2caca;
+  color: #8d3030;
+  box-shadow: 0 8px 22px rgba(180, 55, 55, .06);
+}
+
+.error-icon {
+  background: #ffe2e2;
+  color: #bd4141;
+  box-shadow: inset 0 0 0 1px #f6cccc;
+}
+
+.result-error h3 {
+  color: #922f2f;
+}
+
+.result-error p {
+  color: #986060;
+}
+
+/* =========================================
+   ESTADO PENDIENTE
+========================================= */
+
+.result-pending {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(246,197,93,.18), transparent 38%),
+    linear-gradient(145deg, #fffdf7, #fff5df);
+
+  border: 1px solid #efd69a;
+  color: #76551a;
+
+  box-shadow:
+    0 10px 28px rgba(177, 132, 38, .09),
+    inset 0 1px 0 white;
+}
+
+.pending-icon {
+  width: 55px;
+  height: 55px;
+  background: linear-gradient(145deg, #fff0c8, #f9d982);
+  color: #986c18;
+  box-shadow: 0 5px 15px rgba(190,143,45,.14);
+}
+
+.pending-label {
+  color: #805912;
+  background: #ffebba;
+  border: 1px solid #f2d48d;
+}
+
+.result-pending h3 {
+  color: #674914;
+  margin-top: 15px;
+}
+
+.result-pending > p {
+  color: #8a7048;
+}
+
+/* =========================================
+   AVISO INFORMATIVO
+========================================= */
+
+.notice-box {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 19px;
+  padding: 14px 15px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.72);
+  border: 1px solid rgba(221,187,113,.42);
+  color: #80652f;
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.notice-icon {
+  width: 23px;
+  height: 23px;
+  min-width: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9c66f;
+  color: #674914;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+/* =========================================
+   ESTADO DISPONIBLE
+========================================= */
+
+.result-success {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(71,193,130,.15), transparent 38%),
+    linear-gradient(145deg, #f8fffb, #e9f9ef);
+
+  border: 1px solid #b6e4c8;
+  color: #17633c;
+
+  box-shadow:
+    0 10px 28px rgba(34, 132, 79, .09),
+    inset 0 1px 0 white;
+}
+
+.success-divider {
+  background: linear-gradient(90deg, #1d9b5a, #8ed8a9);
+}
+
+.success-icon {
+  width: 57px;
+  height: 57px;
+  background: linear-gradient(145deg, #d4f6df, #a8e9bd);
+  color: #16804a;
+  box-shadow: 0 5px 16px rgba(35,146,82,.15);
+}
+
+.success-label {
+  color: #12633b;
+  background: #d8f5e2;
+  border: 1px solid #b8e7c9;
+}
+
+.result-success h3 {
+  color: #145c38;
+  margin-top: 15px;
+}
+
+.result-success > p {
+  color: #56836a;
+}
+
+/* =========================================
+   DOCUMENTO
+========================================= */
+
+.document-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 23px;
+  padding: 18px;
+  border: 1px solid #d8e9de;
+  border-radius: 15px;
+  background: rgba(255,255,255,.88);
+  text-align: left;
+  box-shadow: 0 6px 18px rgba(31,105,62,.05);
+}
+
+.document-icon {
+  width: 53px;
+  height: 59px;
+  min-width: 53px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #e9f3ff, #d7eaff);
+  color: #205b91;
+}
+
+.document-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.document-info strong {
+  display: block;
+  color: #244b38;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.document-info span {
+  display: block;
+  margin-top: 5px;
+  color: #597764;
+  font-size: 11px;
+}
+
+.document-info small {
+  display: block;
+  margin-top: 5px;
+  color: #8ba294;
+  font-size: 10px;
+}
+
+.document-check {
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #d8f5e2;
+  color: #16804a;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+/* =========================================
+   BOTON DESCARGAR
+========================================= */
+
+.download-button {
+  width: 100%;
+  min-height: 53px;
+  margin-top: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  border-radius: 12px;
+  background: linear-gradient(110deg, #137342, #19975a);
+  border: 1px solid #16834d;
+
+  color: white;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 850;
+
+  box-shadow: 0 7px 17px rgba(20,128,70,.18);
+  transition: .25s ease;
+}
+
+.download-button:hover {
+  transform: translateY(-3px);
+  background: linear-gradient(110deg, #105e35, #147e49);
+  box-shadow: 0 12px 23px rgba(20,128,70,.25);
+}
+
+/* =========================================
+   SECCION DE AYUDA
+========================================= */
+
+.help-section {
+  width: min(100%, 590px);
+  margin: 29px auto 0;
+  padding: 19px 22px;
+
+  display: flex;
+  align-items: center;
+  gap: 15px;
+
+  border: 1px solid rgba(199,217,239,.9);
+  border-radius: 15px;
+  background: rgba(255,255,255,.72);
+
+  box-shadow: 0 6px 20px rgba(26,61,103,.04);
+}
+
+.help-icon {
+  width: 43px;
+  height: 43px;
+  min-width: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #e5f1ff;
+  color: #23649b;
+}
+
+.help-section strong {
+  display: block;
+  color: #203b5d;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.help-section p {
+  margin: 5px 0 0;
+  color: #75859a;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.page-footer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-top: auto;
+  padding: 27px 20px 24px;
+
+  background: linear-gradient(110deg, #081a35, #102e54 65%, #174777);
+  border-top: 3px solid var(--gold);
+
+  color: #c8d7e9;
+  text-align: center;
+}
+
+.footer-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-bottom: 10px;
+  color: white;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.footer-logo span {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #ffe5a0, #c69a3e);
+  color: #10294d;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.page-footer p {
+  margin: 0 0 7px;
+  color: #d8e5f5;
+  font-size: 11px;
+}
+
+.footer-copy {
+  color: #8fa6c2;
+  font-size: 10px;
+}
+
+/* =========================================
+   ANIMACIONES
+========================================= */
+
 @keyframes aparecer {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1009,52 +1514,131 @@ async function consultarConstancia() {
 }
 
 /* =========================================
-   FOOTER
-========================================= */
-
-.constancia-footer {
-  margin-top: auto;
-  padding: 23px 20px;
-  background: #101f43;
-  border-top: 3px solid #c9a44c;
-  color: #cbd5e1;
-  text-align: center;
-  font-size: 12px;
-  line-height: 1.8;
-}
-
-.constancia-footer strong {
-  color: #ffffff;
-  font-weight: 750;
-}
-
-/* =========================================
    RESPONSIVE
 ========================================= */
 
-@media (max-width: 600px) {
-  .constancia-header {
-    padding: 18px 20px;
+@media (max-width: 650px) {
+  .header-container {
+    width: 90%;
+    min-height: 76px;
   }
 
-  .header-label {
-    display: none;
+  .back-link {
+    font-size: 11px;
+    gap: 7px;
   }
 
-  .constancia-main {
-    padding: 45px 16px 55px;
+  .back-icon {
+    width: 30px;
+    height: 30px;
   }
 
-  .constancia-card {
-    padding: 30px 22px;
-    border-radius: 19px;
+  .brand-logo {
+    width: 41px;
+    height: 41px;
+    font-size: 17px;
   }
 
-  .constancia-intro h1 {
-    font-size: 31px;
+  .brand-info strong {
+    font-size: 15px;
+  }
+
+  .brand-info span {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+
+  .main-content {
+    padding: 48px 16px 45px;
+  }
+
+  .hero-section {
+    margin-bottom: 28px;
+  }
+
+  .hero-badge {
+    padding: 9px 13px;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .hero-section h1 {
+    font-size: 39px;
+    letter-spacing: -1.4px;
+  }
+
+  .hero-description {
+    font-size: 13px;
+  }
+
+  .consultation-card {
+    padding: 31px 22px;
+    border-radius: 20px;
+  }
+
+  .card-heading h2 {
+    font-size: 20px;
+  }
+
+  .card-heading p {
+    font-size: 12px;
+  }
+
+  .result-box {
+    padding: 23px 16px;
+  }
+
+  .document-card {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .document-info strong {
+    font-size: 11px;
+  }
+
+  .help-section {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .back-link {
+    font-size: 10px;
+  }
+
+  .brand {
+    gap: 7px;
+  }
+
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand-info strong {
+    font-size: 13px;
+  }
+
+  .consultation-card {
+    padding: 27px 16px;
+  }
+
+  .hero-section h1 {
+    font-size: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .constancia-page *,
+  .constancia-page *::before,
+  .constancia-page *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
   }
 
 }
+
 
 </style>
 
