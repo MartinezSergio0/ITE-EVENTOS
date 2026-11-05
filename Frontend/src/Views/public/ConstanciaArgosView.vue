@@ -552,7 +552,7 @@ async function consultarConstancia() {
       nombre: "Participante de prueba",
       folio: "25871464",
       constanciaDisponible: true,
-      urlConstancia: null
+      urlConstancia: "/ejemplo.pdf"
     }
   };
 
