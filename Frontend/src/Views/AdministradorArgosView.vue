@@ -1325,16 +1325,16 @@
               </h3>
 
               <p>
-                Sube el archivo que se utilizará como plantilla.
+                Sube un PDF carta vertical con el espacio del nombre libre.
               </p>
 
             </div>
 
             <span
-              v-if="certificateTemplate"
+              v-if="templateInfo.personalizada"
               class="template-active"
             >
-              ✓ Plantilla cargada
+              ✓ Plantilla personalizada
             </span>
 
           </div>
@@ -1351,18 +1351,24 @@
 
               <h3>
                 {{
-                  certificateTemplate
-                    ? certificateTemplate.name
-                    : 'No hay plantilla cargada'
+                  templateInfo.personalizada
+                    ? 'Plantilla personalizada'
+                    : 'Plantilla predeterminada del congreso'
                 }}
               </h3>
 
               <p>
                 {{
-                  certificateTemplate
-                    ? 'Esta plantilla será utilizada para generar las constancias.'
-                    : 'Selecciona un archivo PDF o DOCX.'
+                  templateInfo.personalizada
+                    ? 'Se está usando la plantilla que subiste.'
+                    : 'Se usa la plantilla incluida en el sistema. Puedes reemplazarla subiendo un PDF.'
                 }}
+              </p>
+
+              <p>
+                El nombre del participante se escribe en mayúsculas, centrado
+                entre "A" y "Por su participación". La plantilla nueva debe ser
+                un PDF de una sola página, tamaño carta vertical, con ese espacio vacío.
               </p>
 
 
@@ -1371,19 +1377,31 @@
                 📤
 
                 {{
-                  certificateTemplate
-                    ? 'Cambiar plantilla'
-                    : 'Subir plantilla'
+                  uploadingTemplate
+                    ? 'Subiendo...'
+                    : templateInfo.personalizada
+                      ? 'Cambiar plantilla'
+                      : 'Subir plantilla'
                 }}
 
                 <input
                   type="file"
-                  accept=".pdf,.doc,.docx"
+                  accept=".pdf"
                   hidden
+                  :disabled="uploadingTemplate"
                   @change="uploadTemplate"
                 />
 
               </label>
+
+              <button
+                v-if="templateInfo.personalizada"
+                type="button"
+                class="template-reset-button"
+                @click="resetTemplate"
+              >
+                ↩ Usar la predeterminada
+              </button>
 
             </div>
 
@@ -1405,9 +1423,10 @@
             </strong>
 
             <p>
-              El sistema solamente permitirá generar una constancia
-              cuando el participante tenga su pago aprobado y
-              asistencia registrada.
+              El botón Generar se habilita cuando el participante cumple el
+              mínimo de asistencias del evento (y tiene el pago confirmado, si
+              el evento tiene costo). Si no cumple, puedes forzar la constancia:
+              se genera igual y queda registrada como forzada.
             </p>
 
           </div>
@@ -1470,14 +1489,21 @@
                   v-if="canGenerateCertificate(participant)"
                   class="ready"
                 >
-                  ✓ Puede generar
+                  {{ certificateReadyText(participant) }}
                 </span>
 
                 <span
                   v-else
                   class="not-ready"
                 >
-                  ⏳ No cumple requisitos
+                  ⏳ {{ certificateStatusText(participant) }}
+                </span>
+
+                <span
+                  v-if="participant.certificate && participant.certificateForced"
+                  class="forced-badge"
+                >
+                  Forzada
                 </span>
 
               </div>
@@ -1488,6 +1514,7 @@
                 <button
                   v-if="participant.certificate"
                   class="download-button"
+                  :disabled="generatingCertificate === String(participant.id)"
                   @click="downloadCertificate(participant)"
                 >
                   📥 Descargar
@@ -1495,12 +1522,22 @@
 
 
                 <button
-                  v-else
+                  v-else-if="canGenerateCertificate(participant)"
                   class="generate-button"
-                  :disabled="!canGenerateCertificate(participant)"
+                  :disabled="generatingCertificate === String(participant.id)"
                   @click="generateCertificate(participant)"
                 >
                   🎓 Generar
+                </button>
+
+
+                <button
+                  v-else
+                  class="force-button"
+                  :disabled="generatingCertificate === String(participant.id)"
+                  @click="generateCertificate(participant)"
+                >
+                  ⚠️ Forzar
                 </button>
 
               </div>
@@ -2979,7 +3016,11 @@ const selectedParticipantDetails = computed(() => {
     "paymentreference",
     "reference",
     "certificate",
-    "constancia"
+    "constancia",
+    "requiredattendances",
+    "paymentrequired",
+    "meetsrequirements",
+    "certificateforced"
   ];
 
   return Object.entries(selectedParticipant.value)
@@ -3034,7 +3075,8 @@ function formatDetailLabel(key) {
     career: "Carrera",
     carrera: "Carrera",
     semester: "Semestre",
-    semestre: "Semestre"
+    semestre: "Semestre",
+    attendanceCount: "Asistencias registradas"
   };
 
   return labels[key] ||
@@ -3079,7 +3121,12 @@ function formatDetailValue(value) {
 // PLANTILLA
 // =====================================================
 
-const certificateTemplate = ref(null);
+// Plantilla de constancia (PDF en el servidor)
+const templateInfo = ref({ personalizada: false, actualizada: null });
+const uploadingTemplate = ref(false);
+
+// Folio del participante cuya constancia se está generando
+const generatingCertificate = ref("");
 
 
 // =====================================================
@@ -3144,7 +3191,7 @@ const selectedAttendanceActivity = computed(() =>
   attendanceActivities.value.find(a => a.clave === attendanceActivityId.value) || null
 );
 
-// El backend sigue recibiendo los tipos originales
+// El backend sigue recibiendo los tipos originales: evento, taller o actividad.
 const attendanceBackendType = computed(() => {
   if (attendanceType.value === "evento") return "evento";
   return selectedAttendanceActivity.value?.tipo ?? null;
@@ -3302,8 +3349,14 @@ function clearAttendanceMarks() {
 
 
 // =====================================================
-// EXPORTAR LISTA 
+// EXPORTAR LISTA (CSV, se abre en Excel)
 // =====================================================
+
+// Convierte un valor en una celda CSV segura:
+//  - con "soloTexto", los números largos (folio, control, NSS) se guardan
+//    como texto para que Excel no les quite los ceros de la izquierda;
+//  - los valores que empiezan con = + - @ se neutralizan para que Excel
+//    no los ejecute como fórmula.
 function csvCell(value, soloTexto = false) {
   let texto = value === null || value === undefined ? "" : String(value);
 
@@ -3318,7 +3371,8 @@ function csvCell(value, soloTexto = false) {
   return `"${texto.replace(/"/g, '""')}"`;
 }
 
-// Exporta la lista completa de la actividad 
+// Exporta la lista completa de la actividad (no solo lo filtrado por la
+// búsqueda) tal como se ve en pantalla, incluyendo marcas sin guardar.
 function exportAttendance() {
   const lista = attendanceParticipants.value;
 
@@ -3341,7 +3395,7 @@ function exportAttendance() {
     ]);
   });
 
-  // "\uFEFF" 
+  // "\uFEFF" hace que Excel lea bien los acentos
   const contenido = "\uFEFF" + filas.map(fila => fila.join(",")).join("\r\n");
 
   const nombreArchivo = attendanceActivityName.value
@@ -3816,66 +3870,117 @@ async function rejectPayment(participant) {
 
 
 // =====================================================
-// SUBIR PLANTILLA
+// PLANTILLA DE CONSTANCIA
 // =====================================================
+// La plantilla es un PDF que vive en el servidor. Si no se sube ninguna,
+// se usa la predeterminada del sistema.
 
-function uploadTemplate(event) {
+const CONSTANCIA_URL = `${API_URL}/eventos/${EVENTO_ID}/inscripciones/admin`;
 
-  const file =
-    event.target.files[0];
+async function cargarPlantillaInfo() {
+
+  try {
+
+    const response = await fetch(
+      `${CONSTANCIA_URL}/constancia/plantilla`,
+      { headers: authHeaders() }
+    );
+
+    if (response.ok) {
+      templateInfo.value = await response.json();
+    }
+
+  } catch (e) {
+    console.error("Error al consultar la plantilla:", e);
+  }
+
+}
+
+
+async function uploadTemplate(event) {
+
+  const input = event.target;
+  const file = input.files[0];
+
+  // Permite volver a elegir el mismo archivo después
+  input.value = "";
 
   if (!file) {
     return;
   }
 
-
-  const allowedTypes = [
-
-    "application/pdf",
-
-    "application/msword",
-
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-
-  ];
-
-
-  if (!allowedTypes.includes(file.type)) {
-
-    alert(
-      "Solo se permiten archivos PDF o Word."
-    );
-
+  if (file.type !== "application/pdf") {
+    alert("La plantilla debe ser un archivo PDF.");
     return;
-
   }
 
+  uploadingTemplate.value = true;
 
-  certificateTemplate.value = {
+  try {
 
-    name: file.name,
+    const body = new FormData();
+    body.append("archivo", file);
 
-    size: file.size,
+    const response = await fetch(
+      `${CONSTANCIA_URL}/constancia/plantilla`,
+      {
+        method: "POST",
+        headers: authHeaders(),
+        body
+      }
+    );
 
-    type: file.type
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
 
-  };
+      throw new Error(
+        Array.isArray(err.message)
+          ? err.message.join(" ")
+          : err.message || "No se pudo subir la plantilla."
+      );
+    }
+
+    await cargarPlantillaInfo();
+
+    alert("Plantilla actualizada correctamente.");
+
+  } catch (e) {
+    console.error("Error al subir la plantilla:", e);
+    alert(e.message || "No se pudo subir la plantilla.");
+
+  } finally {
+    uploadingTemplate.value = false;
+  }
+
+}
 
 
-  localStorage.setItem(
+async function resetTemplate() {
 
-    "argos_certificate_template",
+  if (!confirm("Se volverá a usar la plantilla predeterminada del sistema. ¿Continuar?")) {
+    return;
+  }
 
-    JSON.stringify(
-      certificateTemplate.value
-    )
+  try {
 
-  );
+    const response = await fetch(
+      `${CONSTANCIA_URL}/constancia/plantilla`,
+      {
+        method: "DELETE",
+        headers: authHeaders()
+      }
+    );
 
+    if (!response.ok) {
+      throw new Error("No se pudo restablecer la plantilla.");
+    }
 
-  alert(
-    "Plantilla cargada correctamente."
-  );
+    await cargarPlantillaInfo();
+
+  } catch (e) {
+    console.error("Error al restablecer la plantilla:", e);
+    alert(e.message || "No se pudo restablecer la plantilla.");
+  }
 
 }
 
@@ -3884,122 +3989,138 @@ function uploadTemplate(event) {
 // CONSTANCIA
 // =====================================================
 
+// El backend indica si cumple: mínimo de asistencias del evento y, si el
+// evento tiene costo, pago confirmado.
 function canGenerateCertificate(participant) {
 
-  return (
+  return Boolean(participant.meetsRequirements);
 
-    certificateTemplate.value &&
+}
 
-    participant.payment ===
-      "approved" &&
 
-    participant.attended ===
-      true
+function certificateReadyText(participant) {
 
-  );
+  const requeridas = participant.requiredAttendances ?? 0;
+  const asistencias = participant.attendanceCount ?? 0;
+
+  return requeridas > 0
+    ? `✓ Cumple · ${asistencias}/${requeridas} asistencias`
+    : "✓ Sin mínimo de asistencias";
+
+}
+
+
+function certificateStatusText(participant) {
+
+  const requeridas = participant.requiredAttendances ?? 0;
+  const asistencias = participant.attendanceCount ?? 0;
+
+  const partes = [];
+
+  if (asistencias < requeridas) {
+    partes.push(`Asistencias: ${asistencias}/${requeridas}`);
+  }
+
+  if (participant.paymentRequired && participant.payment !== "approved") {
+    partes.push("pago sin confirmar");
+  }
+
+  return partes.join(" · ") || "No cumple requisitos";
 
 }
 
 
 // =====================================================
-// GENERAR CONSTANCIA
+// GENERAR / DESCARGAR CONSTANCIA (PDF)
 // =====================================================
+// Con forzar=true el backend la genera aunque no cumpla los requisitos.
+// Solo la primera vez se guarda como "generada" (y si fue forzada).
+
+async function requestCertificate(participant, forzar) {
+
+  const folio = participant.folio || participant.id;
+
+  generatingCertificate.value = String(participant.id);
+
+  try {
+
+    const response = await fetch(
+      `${CONSTANCIA_URL}/${encodeURIComponent(folio)}/constancia?forzar=${forzar}`,
+      { headers: authHeaders() }
+    );
+
+    if (response.status === 401) {
+      router.push("/login");
+      return;
+    }
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+
+      throw new Error(
+        Array.isArray(err.message)
+          ? err.message.join(" ")
+          : err.message || "No se pudo generar la constancia."
+      );
+    }
+
+    const blob = await response.blob();
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+      `Constancia_${String(participant.name || folio).replaceAll(" ", "_")}.pdf`;
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+    // Recarga para que el botón cambie a "Descargar" y se actualice el contador
+    await cargarParticipantes();
+
+  } catch (e) {
+    console.error("Error al generar la constancia:", e);
+    alert(e.message || "No se pudo generar la constancia.");
+
+  } finally {
+    generatingCertificate.value = "";
+  }
+
+}
+
 
 function generateCertificate(participant) {
 
-  if (
-    !canGenerateCertificate(
-      participant
-    )
-  ) {
+  if (!canGenerateCertificate(participant)) {
 
-    alert(
-      "El participante no cumple los requisitos."
+    const continuar = confirm(
+      `${participant.name} no cumple los requisitos ` +
+      `(${certificateStatusText(participant)}).\n\n` +
+      "La constancia se generará de todos modos y quedará registrada como forzada. ¿Continuar?"
     );
 
+    if (!continuar) {
+      return;
+    }
+
+    requestCertificate(participant, true);
     return;
 
   }
 
-
-  participant.certificate =
-    true;
-
-
-  alert(
-    `Constancia generada para ${participant.name}.`
-  );
+  requestCertificate(participant, false);
 
 }
 
 
-// =====================================================
-// DESCARGAR
-// =====================================================
-
 function downloadCertificate(participant) {
 
-  const content = `
-
-CONGRESO ARGOS
-
-CONSTANCIA DE PARTICIPACIÓN
-
-Se hace constar que:
-
-${participant.name}
-
-participó en el Congreso ARGOS.
-
-Instituto Tecnológico de Ensenada
-
-Fecha: ${eventInfo.value.date || "Por confirmar"}
-
-Folio:
-ARGOS-${getStudentFolio(participant)}
-
-`;
-
-
-  const blob =
-    new Blob(
-
-      [content],
-
-      {
-        type:
-          "text/plain"
-      }
-
-    );
-
-
-  const url =
-    URL.createObjectURL(
-      blob
-    );
-
-
-  const link =
-    document.createElement(
-      "a"
-    );
-
-
-  link.href =
-    url;
-
-
-  link.download =
-    `Constancia_${participant.name.replaceAll(" ", "_")}.txt`;
-
-
-  link.click();
-
-
-  URL.revokeObjectURL(
-    url
-  );
+  // Si ya se había generado forzada, se vuelve a descargar forzada
+  requestCertificate(participant, !canGenerateCertificate(participant));
 
 }
 
@@ -4021,15 +4142,10 @@ function goBack() {
 
 onMounted(async () => {
 
-  const savedTemplate = localStorage.getItem("argos_certificate_template");
-
-  if (savedTemplate) {
-    certificateTemplate.value = JSON.parse(savedTemplate);
-  }
-
   await cargarParticipantes();
   await cargarEvento();
   await cargarOpcionesAsistencia();
+  await cargarPlantillaInfo();
 
 });
 
@@ -6462,6 +6578,97 @@ td {
   background: #e8f5e9;
 
   color: #2e7d32;
+
+}
+
+
+.force-button {
+
+  border: none;
+
+  padding: 9px 12px;
+
+  border-radius: 8px;
+
+  cursor: pointer;
+
+  font-size: 10px;
+
+  font-weight: 600;
+
+  background: #fff3e0;
+
+  color: #ef6c00;
+
+}
+
+
+.force-button:hover:not(:disabled) {
+
+  background: #ffe0b2;
+
+}
+
+
+.force-button:disabled,
+.download-button:disabled {
+
+  opacity: .6;
+
+  cursor: wait;
+
+}
+
+
+.certificate-status {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  align-items: center;
+
+  gap: 6px;
+
+}
+
+
+.forced-badge {
+
+  background: #fff3e0;
+
+  color: #ef6c00;
+
+  padding: 6px 10px;
+
+  border-radius: 15px;
+
+  font-size: 9px;
+
+  font-weight: 700;
+
+}
+
+
+.template-reset-button {
+
+  display: block;
+
+  margin-top: 10px;
+
+  border: none;
+
+  background: none;
+
+  color: #0066b3;
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  padding: 0;
 
 }
 

@@ -1,7 +1,15 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { createWorker } from 'tesseract.js';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
+import { existsSync, readFileSync } from 'fs';
+import { join } from 'path';
 import 'multer';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -9,6 +17,7 @@ import { CreateInscripcionDto } from './dto/create-inscripcion.dto';
 import { SubirComprobanteDto } from './dto/subir-comprobante.dto';
 import { GuardarAsistenciaDto } from './dto/guardar-asistencia.dto';
 import { ActualizarParticipanteDto } from './dto/actualizar-participante.dto';
+import { generarConstanciaPdf, validarPlantillaPdf } from './constancia-pdf';
 
 const CODIGO_TIPO: Record<string, number> = {
   'Participante general': 1,
@@ -41,13 +50,15 @@ interface DatosInscripcion {
   nss: string | null;
 }
 
-// Opciones del código QR del folio. Nivel de corrección "M" (aguanta
-// ~15% de daño) y margen de 2 módulos para que la pistola lo lea fácil.
 const OPCIONES_QR = {
   errorCorrectionLevel: 'M',
   margin: 2,
   width: 320,
 } as const;
+
+const PLANTILLA_POR_DEFECTO: Record<number, string> = {
+  5: 'constancia-argos.pdf',
+};
 
 @Injectable()
 export class InscripcionesService {
@@ -611,7 +622,38 @@ export class InscripcionesService {
       participantes.map((p) => p.folio),
     );
 
-    return Promise.all(participantes.map((p) => this.mapParticipante(p, conAsistencia)));
+    // Datos para habilitar el botón de constancia en el panel
+    const [evento, conteos] = await Promise.all([
+      this.prisma.evento.findUnique({ where: { id: eventoId } }),
+      this.contarAsistenciasPorFolio(eventoId),
+    ]);
+
+    const requeridas = evento?.asistencias_minimas ?? 0;
+    const costo = Number(evento?.costo ?? 0);
+
+    return Promise.all(
+      participantes.map(async (p) => {
+        const base = await this.mapParticipante(p, conAsistencia);
+        const asistencias = conteos.get(p.folio.trim()) ?? 0;
+
+        const requisitos = this.evaluarRequisitos(
+          requeridas,
+          costo,
+          asistencias,
+          p.estado_participantes_estadoToestado?.nombre ?? '',
+        );
+
+        return {
+          ...base,
+          attendanceCount: asistencias,
+          requiredAttendances: requeridas,
+          paymentRequired: requisitos.requierePago,
+          meetsRequirements: requisitos.cumple,
+          certificate: Boolean(p.constancia_fecha),
+          certificateForced: p.constancia_forzada === true,
+        };
+      }),
+    );
   }
 
   private async mapParticipante(p: any, conAsistencia: Set<string>) {
@@ -693,6 +735,285 @@ export class InscripcionesService {
     return { folio, estado: nombreEstado };
   }
   
+  // =====================================================
+  // CONSTANCIAS
+  // =====================================================
+  // Requisitos para generar la constancia (sin forzar):
+  //  - asistencias del participante >= evento.asistencias_minimas
+  //    (vacío o 0 = sin mínimo). Cuenta toda asistencia a ese evento:
+  //    general, taller o visita, y actividad (una por registro y día).
+  //  - pago confirmado, solo si el evento tiene costo mayor a 0.
+  // El admin puede forzarla. Solo se guarda la PRIMERA vez que se genera
+  // (fecha y si fue forzada): descargarla otra vez no se vuelve a contar.
+
+  private plantillaCache = new Map<number, { bytes: Uint8Array; hasta: number }>();
+
+  private rutaPlantilla(eventoId: number): string {
+    return `plantillas/constancia-evento-${eventoId}.pdf`;
+  }
+
+  private leerPlantillaPredeterminada(eventoId: number): Uint8Array | null {
+    const archivo = PLANTILLA_POR_DEFECTO[eventoId];
+    if (!archivo) return null;
+
+    const candidatas = [
+      join(process.cwd(), 'assets', 'constancias', archivo),
+      join(__dirname, '..', '..', 'assets', 'constancias', archivo),
+      join(__dirname, '..', '..', '..', 'assets', 'constancias', archivo),
+    ];
+
+    const ruta = candidatas.find((r) => existsSync(r));
+    return ruta ? new Uint8Array(readFileSync(ruta)) : null;
+  }
+
+  // Plantilla subida por un admin (Supabase) o, si no hay, la predeterminada.
+  // Se guarda en memoria 10 minutos para no descargarla en cada constancia.
+  private async cargarPlantilla(eventoId: number): Promise<Uint8Array> {
+    const guardada = this.plantillaCache.get(eventoId);
+    if (guardada && guardada.hasta > Date.now()) return guardada.bytes;
+
+    let bytes: Uint8Array | null = null;
+
+    const { data, error } = await this.supabase.client.storage
+      .from('comprobantes')
+      .download(this.rutaPlantilla(eventoId));
+
+    if (!error && data) {
+      bytes = new Uint8Array(await data.arrayBuffer());
+    }
+
+    if (!bytes) bytes = this.leerPlantillaPredeterminada(eventoId);
+
+    if (!bytes) {
+      throw new NotFoundException('Este evento no tiene una plantilla de constancia.');
+    }
+
+    this.plantillaCache.set(eventoId, { bytes, hasta: Date.now() + 10 * 60 * 1000 });
+    return bytes;
+  }
+
+  async estadoPlantilla(eventoId: number) {
+    const nombre = `constancia-evento-${eventoId}.pdf`;
+
+    const { data } = await this.supabase.client.storage
+      .from('comprobantes')
+      .list('plantillas', { search: nombre });
+
+    const archivo = data?.find((f) => f.name === nombre);
+
+    return {
+      personalizada: Boolean(archivo),
+      actualizada: archivo?.updated_at ?? null,
+      predeterminada: Boolean(PLANTILLA_POR_DEFECTO[eventoId]),
+    };
+  }
+
+  async subirPlantilla(eventoId: number, file: Express.Multer.File) {
+    try {
+      await validarPlantillaPdf(new Uint8Array(file.buffer));
+    } catch (e) {
+      throw new BadRequestException(
+        e instanceof Error ? e.message : 'La plantilla no es válida.',
+      );
+    }
+
+    const { error } = await this.supabase.client.storage
+      .from('comprobantes')
+      .upload(this.rutaPlantilla(eventoId), file.buffer, {
+        contentType: 'application/pdf',
+        upsert: true,
+      });
+
+    if (error) {
+      throw new BadRequestException('No se pudo guardar la plantilla: ' + error.message);
+    }
+
+    this.plantillaCache.delete(eventoId);
+    return { ok: true };
+  }
+
+  // Vuelve a usar la plantilla predeterminada del sistema
+  async restablecerPlantilla(eventoId: number) {
+    await this.supabase.client.storage
+      .from('comprobantes')
+      .remove([this.rutaPlantilla(eventoId)]);
+
+    this.plantillaCache.delete(eventoId);
+    return { ok: true };
+  }
+
+  // Ids de talleres y actividades del evento (una asistencia puede ser al
+  // evento general, a un taller/visita o a una actividad)
+  private async idsDelEvento(eventoId: number) {
+    const [talleres, actividades] = await Promise.all([
+      this.prisma.taller.findMany({ where: { evento: eventoId }, select: { id: true } }),
+      this.prisma.actividad.findMany({ where: { evento: eventoId }, select: { id: true } }),
+    ]);
+
+    return {
+      talleres: talleres.map((t) => t.id),
+      actividades: actividades.map((a) => a.id),
+    };
+  }
+
+  // Asistencias de todos los participantes: folio -> cantidad
+  private async contarAsistenciasPorFolio(eventoId: number): Promise<Map<string, number>> {
+    const ids = await this.idsDelEvento(eventoId);
+
+    const filas = await this.prisma.asistencia.groupBy({
+      by: ['participante'],
+      where: {
+        OR: [
+          { evento: eventoId },
+          { taller: { in: ids.talleres } },
+          { actividad: { in: ids.actividades } },
+        ],
+      },
+      _count: { _all: true },
+    });
+
+    const conteos = new Map<string, number>();
+    for (const fila of filas) {
+      conteos.set(fila.participante.trim(), fila._count._all);
+    }
+
+    return conteos;
+  }
+
+  // Asistencias de un participante
+  private async contarAsistenciasDe(eventoId: number, folio: string): Promise<number> {
+    const ids = await this.idsDelEvento(eventoId);
+
+    return this.prisma.asistencia.count({
+      where: {
+        participante: folio,
+        OR: [
+          { evento: eventoId },
+          { taller: { in: ids.talleres } },
+          { actividad: { in: ids.actividades } },
+        ],
+      },
+    });
+  }
+
+  private evaluarRequisitos(
+    requeridas: number,
+    costo: number,
+    asistencias: number,
+    estadoPago: string,
+  ) {
+    const requierePago = costo > 0;
+    const pagoConfirmado = estadoPago === 'Confirmado';
+
+    return {
+      requeridas,
+      asistencias,
+      requierePago,
+      pagoConfirmado,
+      cumple: asistencias >= requeridas && (!requierePago || pagoConfirmado),
+    };
+  }
+
+  private motivoNoCumple(r: {
+    requeridas: number;
+    asistencias: number;
+    requierePago: boolean;
+    pagoConfirmado: boolean;
+  }): string {
+    const motivos: string[] = [];
+
+    if (r.asistencias < r.requeridas) {
+      motivos.push(`tienes ${r.asistencias} de ${r.requeridas} asistencias requeridas`);
+    }
+
+    if (r.requierePago && !r.pagoConfirmado) {
+      motivos.push('tu pago aún no está confirmado');
+    }
+
+    return `Aún no puedes generar tu constancia: ${motivos.join(' y ')}.`;
+  }
+
+  private async cargarParaConstancia(eventoId: number, folio: string) {
+    const [participante, evento] = await Promise.all([
+      this.prisma.participantes.findFirst({
+        where: { evento: eventoId, folio },
+        include: { estado_participantes_estadoToestado: true },
+      }),
+      this.prisma.evento.findUnique({ where: { id: eventoId } }),
+    ]);
+
+    if (!participante) {
+      throw new NotFoundException('No se encontró una inscripción con ese folio.');
+    }
+
+    if (!evento) {
+      throw new NotFoundException('El evento no existe.');
+    }
+
+    const asistencias = await this.contarAsistenciasDe(eventoId, participante.folio);
+
+    const requisitos = this.evaluarRequisitos(
+      evento.asistencias_minimas ?? 0,
+      Number(evento.costo ?? 0),
+      asistencias,
+      participante.estado_participantes_estadoToestado?.nombre ?? '',
+    );
+
+    return { participante, requisitos };
+  }
+
+  // Público: cuántas asistencias lleva y si ya cumple (sin datos personales)
+  async estadoConstancia(eventoId: number, folio: string) {
+    const { participante, requisitos } = await this.cargarParaConstancia(eventoId, folio);
+
+    return {
+      cumple: requisitos.cumple,
+      asistencias: requisitos.asistencias,
+      asistenciasRequeridas: requisitos.requeridas,
+      requierePago: requisitos.requierePago,
+      pagoConfirmado: requisitos.pagoConfirmado,
+      generada: Boolean(participante.constancia_fecha),
+    };
+  }
+
+  // Genera el PDF. Sin "forzar" exige los requisitos (alumnos); con "forzar"
+  // (solo desde el panel de admin) se genera aunque no los cumpla.
+  async generarConstancia(eventoId: number, folio: string, forzar: boolean) {
+    const { participante, requisitos } = await this.cargarParaConstancia(eventoId, folio);
+
+    if (!forzar && !requisitos.cumple) {
+      throw new ForbiddenException(this.motivoNoCumple(requisitos));
+    }
+
+    if (!participante.nombre?.trim()) {
+      throw new BadRequestException('El participante no tiene nombre registrado.');
+    }
+
+    const plantilla = await this.cargarPlantilla(eventoId);
+
+    let pdf: Uint8Array;
+    try {
+      pdf = await generarConstanciaPdf(plantilla, participante.nombre);
+    } catch (e) {
+      console.error('No se pudo generar la constancia:', e);
+      throw new BadRequestException(
+        e instanceof Error ? e.message : 'No se pudo generar la constancia.',
+      );
+    }
+
+    // Solo la primera vez: la condición "constancia_fecha: null" evita
+    // contar descargas repetidas (o dos clics al mismo tiempo).
+    await this.prisma.participantes.updateMany({
+      where: { folio: participante.folio, constancia_fecha: null },
+      data: { constancia_fecha: new Date(), constancia_forzada: !requisitos.cumple },
+    });
+
+    return {
+      pdf,
+      nombreArchivo: `Constancia_${participante.folio.replace(/[^A-Za-z0-9_-]/g, '')}.pdf`,
+    };
+  }
+
   // =====================================================
   // ADMIN — editar participante
   // =====================================================

@@ -162,6 +162,8 @@ model participantes {
   taller                              String?
   visita_empresa                      String?
   nss                                 String?            @unique
+  constancia_fecha                    DateTime?          @db.Timestamp(6)
+  constancia_forzada                  Boolean            @default(false)
   estado_participantes_estadoToestado estado?            @relation("participantes_estadoToestado", fields: [estado], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_participante_estado")
   evento_participantes_eventoToevento evento             @relation("participantes_eventoToevento", fields: [evento], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_participante_evento")
   genero_participantes_generoTogenero genero?            @relation("participantes_generoTogenero", fields: [genero], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_participante_genero")

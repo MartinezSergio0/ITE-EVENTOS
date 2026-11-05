@@ -12,6 +12,7 @@ import {
   UploadedFile,
   UseInterceptors,
   BadRequestException,
+  Delete,
   Header,
   StreamableFile,
 } from '@nestjs/common';
@@ -54,6 +55,30 @@ export class InscripcionesController {
   ) {
     const png = await this.service.obtenerQrPng(eventoId, folio);
     return new StreamableFile(png, { type: 'image/png' });
+  }
+
+  // Constancia 
+  @Get('constancia/:folio/estado')
+  estadoConstancia(
+    @Param('eventoId', ParseIntPipe) eventoId: number,
+    @Param('folio') folio: string,
+  ) {
+    return this.service.estadoConstancia(eventoId, folio);
+  }
+
+  // Descarga la constancia en PDF..
+  @Header('Cache-Control', 'no-store')
+  @Get('constancia/:folio')
+  async constancia(
+    @Param('eventoId', ParseIntPipe) eventoId: number,
+    @Param('folio') folio: string,
+  ) {
+    const { pdf, nombreArchivo } = await this.service.generarConstancia(eventoId, folio, false);
+
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${nombreArchivo}"`,
+    });
   }
 
   @Get('buscar')
@@ -136,6 +161,58 @@ export class InscripcionesController {
     @Body() dto: ActualizarParticipanteDto,
   ) {
     return this.service.actualizarParticipante(eventoId, folio, dto);
+  }
+
+  @UseGuards(AuthGuard)
+  @Header('Cache-Control', 'no-store')
+  @Get('admin/:folio/constancia')
+  async constanciaAdmin(
+    @Param('eventoId', ParseIntPipe) eventoId: number,
+    @Param('folio') folio: string,
+    @Query('forzar') forzar?: string,
+  ) {
+    const { pdf, nombreArchivo } = await this.service.generarConstancia(
+      eventoId,
+      folio,
+      forzar === 'true',
+    );
+
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${nombreArchivo}"`,
+    });
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('admin/constancia/plantilla')
+  estadoPlantilla(@Param('eventoId', ParseIntPipe) eventoId: number) {
+    return this.service.estadoPlantilla(eventoId);
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('admin/constancia/plantilla')
+  @UseInterceptors(
+    FileInterceptor('archivo', { limits: { fileSize: 10 * 1024 * 1024 } }),
+  )
+  subirPlantilla(
+    @Param('eventoId', ParseIntPipe) eventoId: number,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) {
+      throw new BadRequestException('Debes adjuntar la plantilla en PDF.');
+    }
+
+    if (file.mimetype !== 'application/pdf') {
+      throw new BadRequestException('La plantilla debe ser un archivo PDF.');
+    }
+
+    return this.service.subirPlantilla(eventoId, file);
+  }
+
+  @UseGuards(AuthGuard)
+  @Delete('admin/constancia/plantilla')
+  restablecerPlantilla(@Param('eventoId', ParseIntPipe) eventoId: number) {
+    return this.service.restablecerPlantilla(eventoId);
   }
 
   @UseGuards(AuthGuard)
