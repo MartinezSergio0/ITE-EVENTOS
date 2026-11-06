@@ -1,4 +1,3 @@
-
 <template>
   <div class="constancia-page">
 
@@ -263,6 +262,13 @@
             se complete la validación de participación.
           </p>
 
+          <p
+            v-if="constancia.detalle"
+            class="pending-detail"
+          >
+            {{ constancia.detalle }}
+          </p>
+
           <div class="notice-box">
             <span class="notice-icon">i</span>
 
@@ -451,6 +457,8 @@ import { useRoute } from "vue-router";
 import { API_URL } from "../../config/api";
 
 const route = useRoute();
+
+// Ruta esperada: /constancia/:eventId
 const EVENTO_ID = route.params.eventId;
 
 
@@ -469,7 +477,8 @@ const constancia = ref({
   nombre: "",
   folio: "",
   constanciaDisponible: false,
-  urlConstancia: null
+  urlConstancia: null,
+  detalle: ""
 });
 
 // =====================================================
@@ -513,13 +522,39 @@ function limpiarConsulta() {
     nombre: "",
     folio: "",
     constanciaDisponible: false,
-    urlConstancia: null
+    urlConstancia: null,
+    detalle: ""
   };
+}
+
+// =====================================================
+// MOTIVO POR EL QUE AUN NO ESTA DISPONIBLE
+// =====================================================
+
+function armarDetalle(data) {
+  const partes = [];
+
+  if (data.asistencias < data.asistenciasRequeridas) {
+    partes.push(
+      `Llevas ${data.asistencias} de ${data.asistenciasRequeridas} asistencias requeridas.`
+    );
+  }
+
+  if (data.requierePago && !data.pagoConfirmado) {
+    partes.push("Tu pago aún no está confirmado.");
+  }
+
+  return partes.join(" ");
 }
 
 // =====================================================
 // CONSULTAR CONSTANCIA
 // =====================================================
+// GET /eventos/:id/inscripciones/constancia/:folio/estado
+//   -> { cumple, asistencias, asistenciasRequeridas, requierePago,
+//        pagoConfirmado, generada }
+// La descarga es GET /eventos/:id/inscripciones/constancia/:folio
+// (genera el PDF en el servidor; solo funciona si cumple los requisitos).
 
 async function consultarConstancia() {
 
@@ -533,47 +568,6 @@ async function consultarConstancia() {
   loading.value = true;
   searched.value = false;
   resultType.value = "";
-
-  // =====================================================
-  // EJEMPLOS TEMPORALES PARA PROBAR LA VISTA
-  // =====================================================
-
-  const ejemplos = {
-    // CONSTANCIA NO VALIDADA
-    "25871463": {
-      nombre: "Participante de prueba",
-      folio: "25871463",
-      constanciaDisponible: false,
-      urlConstancia: null
-    },
-
-    // CONSTANCIA VALIDADA
-    "25871464": {
-      nombre: "Participante de prueba",
-      folio: "25871464",
-      constanciaDisponible: true,
-      urlConstancia: "/ejemplo.pdf"
-    }
-  };
-
-  // Si el folio es uno de los ejemplos, mostrar el resultado
-  if (ejemplos[folio.value]) {
-
-    constancia.value = ejemplos[folio.value];
-
-    resultType.value = constancia.value.constanciaDisponible
-      ? "available"
-      : "pending";
-
-    searched.value = true;
-    loading.value = false;
-
-    return;
-  }
-
-  // =====================================================
-  // CONSULTA REAL AL BACKEND
-  // =====================================================
 
   if (!API_URL || !EVENTO_ID) {
     console.error(
@@ -590,13 +584,17 @@ async function consultarConstancia() {
     nombre: "",
     folio: "",
     constanciaDisponible: false,
-    urlConstancia: null
+    urlConstancia: null,
+    detalle: ""
   };
 
   try {
 
+    const base =
+      `${API_URL}/eventos/${EVENTO_ID}/inscripciones/constancia/${encodeURIComponent(folio.value)}`;
+
     const response = await fetch(
-      `${API_URL}/eventos/${EVENTO_ID}/constancias/consulta/${encodeURIComponent(folio.value)}`,
+      `${base}/estado`,
       {
         method: "GET",
         headers: {
@@ -617,18 +615,17 @@ async function consultarConstancia() {
 
     const data = await response.json();
 
+    const disponible = data.cumple === true;
+
     constancia.value = {
-      nombre: data.nombre || "",
-      folio: data.folio || folio.value,
-      constanciaDisponible: data.constanciaDisponible === true,
-      urlConstancia: data.urlConstancia || null
+      nombre: "",
+      folio: folio.value,
+      constanciaDisponible: disponible,
+      urlConstancia: disponible ? base : null,
+      detalle: disponible ? "" : armarDetalle(data)
     };
 
-    if (constancia.value.constanciaDisponible) {
-      resultType.value = "available";
-    } else {
-      resultType.value = "pending";
-    }
+    resultType.value = disponible ? "available" : "pending";
 
     searched.value = true;
 
@@ -1262,6 +1259,13 @@ async function consultarConstancia() {
   color: #8a7048;
 }
 
+/* Motivo por el que aun no esta disponible (asistencias / pago) */
+.result-pending > p.pending-detail {
+  margin-top: 12px;
+  color: #674914;
+  font-weight: 800;
+}
+
 /* =========================================
    AVISO INFORMATIVO
 ========================================= */
@@ -1679,4 +1683,3 @@ async function consultarConstancia() {
 
 
 </style>
-
