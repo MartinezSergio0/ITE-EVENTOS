@@ -452,7 +452,7 @@
 
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { API_URL } from "../../config/api";
 
@@ -643,6 +643,15 @@ async function consultarConstancia() {
   }
 
 }
+
+// Si llega desde el QR de la constancia (?folio=12345), consulta automáticamente.
+onMounted(() => {
+  const folioQr = String(route.query.folio ?? "").trim();
+  if (/^\d+$/.test(folioQr)) {
+    folio.value = folioQr;
+    consultarConstancia();
+  }
+});
 </script>
 
 

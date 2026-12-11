@@ -1,4 +1,5 @@
 import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
+import QRCode from 'qrcode';
 
 const PAGINA_ANCHO = 612;
 const PAGINA_ALTO = 792;
@@ -17,6 +18,12 @@ const TAMANO_MINIMO = 12;
 
 const ALTURA_MAYUSCULAS = 0.716; // altura de las mayúsculas / tamaño
 const INTERLINEADO = 1.12;
+
+// QR de verificación: a la derecha del bloque "ATENTAMENTE", arriba de la
+// firma. Las plantillas propias deben dejar libre este espacio.
+const QR_TAMANO = 64;
+const QR_X = 497; // borde izquierdo
+const QR_ARRIBA = 516; // borde superior, medido desde arriba
 
 export const MAXIMO_BYTES_PLANTILLA = 10 * 1024 * 1024;
 
@@ -71,6 +78,7 @@ function dividirEnDos(palabras: string[], fuente: PDFFont): [string, string] {
 export async function generarConstanciaPdf(
   plantilla: Uint8Array,
   nombre: string,
+  urlQr?: string,
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(plantilla);
   const pagina = pdf.getPage(0);
@@ -121,6 +129,32 @@ export async function generarConstanciaPdf(
       color: rgb(0, 0, 0),
     });
   });
+
+  if (urlQr) {
+    const png = await QRCode.toBuffer(urlQr, {
+      errorCorrectionLevel: 'M',
+      margin: 1,
+      width: 400,
+    });
+    const imagen = await pdf.embedPng(png);
+    pagina.drawImage(imagen, {
+      x: QR_X,
+      y: PAGINA_ALTO - QR_ARRIBA - QR_TAMANO,
+      width: QR_TAMANO,
+      height: QR_TAMANO,
+    });
+
+    const fuenteTexto = await pdf.embedFont(StandardFonts.Helvetica);
+    const leyenda = 'Verifica tu constancia';
+    const tamanoLeyenda = 6.5;
+    pagina.drawText(leyenda, {
+      x: QR_X + QR_TAMANO / 2 - fuenteTexto.widthOfTextAtSize(leyenda, tamanoLeyenda) / 2,
+      y: PAGINA_ALTO - QR_ARRIBA - QR_TAMANO - 8,
+      size: tamanoLeyenda,
+      font: fuenteTexto,
+      color: rgb(0.35, 0.35, 0.35),
+    });
+  }
 
   return pdf.save();
 }

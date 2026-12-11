@@ -60,6 +60,13 @@ const PLANTILLA_POR_DEFECTO: Record<number, string> = {
   5: 'constancia-argos.pdf',
 };
 
+// Página del alumno a la que apunta el QR impreso en la constancia. Un evento
+// sin ruta aquí genera la constancia sin QR. Se puede cambiar el dominio con
+// la variable de entorno FRONTEND_URL.
+const RUTA_CONSTANCIA_POR_EVENTO: Record<number, string> = {
+  5: '/constancia-argos/5',
+};
+
 @Injectable()
 export class InscripcionesService {
   constructor(
@@ -974,6 +981,15 @@ export class InscripcionesService {
     };
   }
 
+  // Enlace que lleva el QR de la constancia: página del alumno con su folio.
+  private urlConstancia(eventoId: number, folio: string): string | undefined {
+    const ruta = RUTA_CONSTANCIA_POR_EVENTO[eventoId];
+    if (!ruta) return undefined;
+
+    const base = (process.env.FRONTEND_URL ?? 'https://ite-eventos.vercel.app').replace(/\/+$/, '');
+    return `${base}${ruta}?folio=${encodeURIComponent(folio.trim())}`;
+  }
+
   // Genera el PDF. Sin "forzar" exige los requisitos (alumnos); con "forzar"
   // (solo desde el panel de admin) se genera aunque no los cumpla.
   async generarConstancia(eventoId: number, folio: string, forzar: boolean) {
@@ -991,7 +1007,11 @@ export class InscripcionesService {
 
     let pdf: Uint8Array;
     try {
-      pdf = await generarConstanciaPdf(plantilla, participante.nombre);
+      pdf = await generarConstanciaPdf(
+        plantilla,
+        participante.nombre,
+        this.urlConstancia(eventoId, folio),
+      );
     } catch (e) {
       console.error('No se pudo generar la constancia:', e);
       throw new BadRequestException(
