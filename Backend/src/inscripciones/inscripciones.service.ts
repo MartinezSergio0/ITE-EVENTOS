@@ -70,6 +70,7 @@ export class InscripcionesService {
   // =====================================================
   // HELPERS — referencia bancaria
   // =====================================================
+  // Genera la referencia basandose en el formato proporcionado para escala
 
   private async siguienteConsecutivoAnual(anio: number): Promise<number> {
     const contador = await this.prisma.contador_referencia.upsert({
@@ -91,6 +92,7 @@ export class InscripcionesService {
   // HELPERS — validación y normalización
   // =====================================================
 
+  // elimina los caracteres que no sean numeros y  verifica que no exeda la longitud maxima
   private sanitizarTelefono(valor: string, maxLength: number, nombreCampo: string): string {
     const soloDigitos = valor.replace(/\D/g, '');
 
@@ -103,12 +105,14 @@ export class InscripcionesService {
     return soloDigitos;
   }
 
+  // comprueba que los campos requeridos no queden vacios
   private requerir(valor: string | undefined, campo: string): string {
     const limpio = valor?.trim();
     if (!limpio) throw new BadRequestException(`El campo "${campo}" es obligatorio.`);
     return limpio;
   }
 
+  // une nombre y apellido
   private nombreCompleto(dto: CreateInscripcionDto): string {
     return [dto.nombre, dto.apellidoPaterno, dto.apellidoMaterno]
       .map((s) => s?.trim())
@@ -116,18 +120,21 @@ export class InscripcionesService {
       .join(' ');
   }
 
+  //	Obtiene la institucion seleccionada o el nombre si se eligio "Otro".
   private institucionFinal(dto: CreateInscripcionDto): string {
     return dto.institucion === 'Otro'
       ? dto.otraInstitucion?.trim() || 'Otro'
       : dto.institucion;
   }
 
+  //Obtiene la carrera seleccionada o el nombre de la carrera 
   private carreraFinal(dto: CreateInscripcionDto): string {
     return dto.carrera === 'Otro'
       ? dto.otraCarrera?.trim() || 'Otro'
       : dto.carrera;
   }
 
+  // prepara y valida los datos especificos de escala
   private normalizarCongreso(dto: CreateInscripcionDto): DatosInscripcion {
     const tipo = this.requerir(dto.tipoParticipacion, 'tipo de participación');
     const medio = this.requerir(dto.comoSeEntero, 'cómo se enteró');
@@ -159,13 +166,12 @@ export class InscripcionesService {
   }
 
   // Turno de un taller o visita según el sufijo de su nombre en la tabla
-  // "taller": "(matutino)", "(vespertino)" o "(vespertino II)".
-  // Si el nombre no trae turno, devuelve null y no se bloquea nada.
   private turnoDe(nombre: string): 'matutino' | 'vespertino' | null {
     const match = /\((matutino|vespertino)/i.exec(nombre);
     return match ? (match[1].toLowerCase() as 'matutino' | 'vespertino') : null;
   }
 
+  // para ARGOS
   private normalizarEstudiantil(dto: CreateInscripcionDto): DatosInscripcion {
     const taller = this.requerir(dto.taller, 'taller');
     const visitaEmpresa = this.requerir(dto.visitaEmpresa, 'visita industrial');
@@ -178,9 +184,7 @@ export class InscripcionesService {
       );
     }
 
-    // NSS del IMSS: obligatorio, 11 dígitos (se aceptan espacios o guiones
-    // al escribirlo). La BD rechaza cualquier valor que no sean 11 dígitos,
-    // por eso aquí nunca se manda una cadena vacía.
+    // NSS del IMSS: obligatorio, 11 dígitos 
     const nss = this.requerir(dto.nss, 'NSS').replace(/[\s-]/g, '');
     if (!/^\d{11}$/.test(nss)) {
       throw new BadRequestException('El NSS debe tener exactamente 11 dígitos.');
@@ -206,11 +210,10 @@ export class InscripcionesService {
   // =====================================================
   // HELPERS — cupo de talleres y visitas (ARGOS)
   // =====================================================
-  // Los talleres y las visitas viven en la misma tabla "taller".
-  // Un lugar cuenta a toda persona registrada (sin importar el estado
-  // de su pago) que tenga ese nombre en "taller" o en "visita_empresa".
-  // Si "capacidad" viene vacía, el lugar no tiene límite.
+  // Los talleres y las visitas estan en la misma tabla "taller".
+  // "capacidad" vacia = no tiene límite.
 
+  // comprueba que la visita/taller exista y tenga cupo
   private async verificarCupo(
     db: Pick<PrismaService, 'taller' | 'participantes'>,
     eventoId: number,
@@ -245,8 +248,7 @@ export class InscripcionesService {
     }
   }
 
-  // La columna nss es UNIQUE: se revisa antes de insertar para responder
-  // con un mensaje claro en lugar de un error de base de datos.
+  // La columna nss es UNIQUE
   private async verificarNssLibre(
     db: Pick<PrismaService, 'participantes'>,
     nss: string,
@@ -268,7 +270,7 @@ export class InscripcionesService {
   }
 
   // =====================================================
-  // PÚBLICO — registro
+  // PUBLICO — registro
   // =====================================================
 
   async crear(dto: CreateInscripcionDto, eventoId: number) {
@@ -333,8 +335,8 @@ export class InscripcionesService {
       });
 
     // ARGOS: se revisa el cupo del taller y de la visita justo antes de
-    // inscribir. El candado evita que dos personas tomen el último lugar
-    // al mismo tiempo (se libera solo al terminar la transacción).
+    // inscribir. El candado evita que dos personas tomen el ultimo lugar
+    // al mismo tiempo (se libera solo al terminar la transaccion).
     const participante =
       perfil === 'estudiantil'
         ? await this.prisma.$transaction(async (tx) => {
@@ -346,11 +348,11 @@ export class InscripcionesService {
           })
         : await crearRegistro(this.prisma);
 
-    // El QR contiene únicamente el folio. Si falla al generarse, el
-    // registro ya quedó guardado, así que se responde con qr: null.
+    // El QR contiene unicamente el folio. Si falla al generarse, el
+    // registro ya se guardo.
     const qr = await this.generarQrDataUrl(participante.folio);
 
-    // El NSS no se devuelve en la respuesta pública del registro.
+    // El NSS no se devuelve en la respuesta publica del registro.
     const { nss: _nss, ...registro } = participante;
 
     return { ...registro, qr };
@@ -391,12 +393,11 @@ export class InscripcionesService {
   }
 
   // =====================================================
-  // PUBLICO — código QR del folio
+  // PUBLICO — codigo QR del folio
   // =====================================================
-  // El QR codifica solo el folio, como texto plano. Así la pistola lo
-  // "escribe" igual que si lo tecleara y handleScan lo compara con el folio.
+  // El QR codifica solo el folio, como texto plano. 
 
-  // Imagen en base64 (data URL) para usar directo en <img :src="...">
+  // Imagen en base64 (data URL) 
   private async generarQrDataUrl(folio: string): Promise<string | null> {
     try {
       return await QRCode.toDataURL(folio.trim(), OPCIONES_QR);
@@ -407,8 +408,7 @@ export class InscripcionesService {
     }
   }
 
-  // PNG para el endpoint GET .../qr/:folio. Solo genera QR de folios que
-  // existen en este evento, para que no sirva como generador de QR en general.
+  // PNG para el endpoint GET .../qr/:folio. Solo genera QR de folios que existen en este evento
   async obtenerQrPng(eventoId: number, folio: string): Promise<Buffer> {
     const participante = await this.prisma.participantes.findFirst({
       where: { evento: eventoId, folio },
@@ -622,7 +622,7 @@ export class InscripcionesService {
       participantes.map((p) => p.folio),
     );
 
-    // Datos para habilitar el botón de constancia en el panel
+    // Datos para habilitar el boton de constancia en el panel
     const [evento, conteos] = await Promise.all([
       this.prisma.evento.findUnique({ where: { id: eventoId } }),
       this.contarAsistenciasPorFolio(eventoId),
@@ -740,11 +740,9 @@ export class InscripcionesService {
   // =====================================================
   // Requisitos para generar la constancia (sin forzar):
   //  - asistencias del participante >= evento.asistencias_minimas
-  //    (vacío o 0 = sin mínimo). Cuenta toda asistencia a ese evento:
-  //    general, taller o visita, y actividad (una por registro y día).
+  //    (vacío o 0 = sin mínimo).
   //  - pago confirmado, solo si el evento tiene costo mayor a 0.
-  // El admin puede forzarla. Solo se guarda la PRIMERA vez que se genera
-  // (fecha y si fue forzada): descargarla otra vez no se vuelve a contar.
+  // El admin puede forzarla.
 
   private plantillaCache = new Map<number, { bytes: Uint8Array; hasta: number }>();
 
@@ -962,7 +960,7 @@ export class InscripcionesService {
     return { participante, requisitos };
   }
 
-  // Público: cuántas asistencias lleva y si ya cumple (sin datos personales)
+  // Publico: cuantas asistencias lleva y si ya cumple 
   async estadoConstancia(eventoId: number, folio: string) {
     const { participante, requisitos } = await this.cargarParaConstancia(eventoId, folio);
 
@@ -1001,8 +999,7 @@ export class InscripcionesService {
       );
     }
 
-    // Solo la primera vez: la condición "constancia_fecha: null" evita
-    // contar descargas repetidas (o dos clics al mismo tiempo).
+    // evita contar descargas repetidas 
     await this.prisma.participantes.updateMany({
       where: { folio: participante.folio, constancia_fecha: null },
       data: { constancia_fecha: new Date(), constancia_forzada: !requisitos.cumple },
@@ -1017,10 +1014,7 @@ export class InscripcionesService {
   // =====================================================
   // ADMIN — editar participante
   // =====================================================
-  // Solo se modifica lo que llega en el body. Si cambia el taller o la
-  // visita se valida el turno y el cupo de lo nuevo, con el mismo candado
-  // que usa el registro. Lo que no cambia no se vuelve a validar, para que
-  // corregir un nombre no falle porque el taller ya esté lleno.
+  // Solo se modifica lo que llega en el body
 
   async actualizarParticipante(
     eventoId: number,
@@ -1153,7 +1147,7 @@ export class InscripcionesService {
 
     if (!evento) throw new NotFoundException('El evento no existe');
 
-    // Los ids son BigInt: hay que convertirlos o JSON.stringify truena
+    // Los ids son BigInt,  convertir o JSON.stringify truena
     return {
       evento: { id: eventoId, nombre: evento.nombre },
       talleres: talleres.map((t) => ({ id: Number(t.id), nombre: t.nombre })),
@@ -1178,8 +1172,7 @@ export class InscripcionesService {
     return { presentes: filas.map((f) => f.participante.trim()) };
   }
 
-  // Aplica solo los cambios de este dispositivo (agregar / quitar),
-  // así varias pistolas pueden guardar sin pisarse entre sí.
+  // Aplica solo los cambios de este dispositivo (agregar / quitar)
   async guardarAsistencia(eventoId: number, dto: GuardarAsistenciaDto) {
     const objetivo = await this.objetivoAsistencia(eventoId, dto.tipo, dto.actividadId);
     const { inicio, fin } = this.rangoDia(dto.fecha);

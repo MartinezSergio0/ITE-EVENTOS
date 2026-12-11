@@ -1,5 +1,7 @@
 import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
+// valida la informacion necesaria para registrar una inscripcion
+
 export class CreateInscripcionDto {
   // ---------- Ambos eventos ----------
   @IsString() nombre!: string;

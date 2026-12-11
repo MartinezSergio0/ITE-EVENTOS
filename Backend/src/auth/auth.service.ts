@@ -12,20 +12,24 @@ export class AuthService {
   ) {}
 
   async login(dto: LoginDto) {
+    // busca el usuario
     const usuario = await this.prisma.usuario.findFirst({
       where: { correo: dto.correo },
     });
-
+    
+    //No encuentra el usuario
     if (!usuario) {
       throw new UnauthorizedException('Correo o contraseña incorrectos.');
     }
 
+    // compara contrasena
     const passwordValida = await bcrypt.compare(dto.password, usuario.password);
 
     if (!passwordValida) {
       throw new UnauthorizedException('Correo o contraseña incorrectos.');
     }
 
+    // datos del TOKEN
     const payload = {
       sub: usuario.id,
       correo: usuario.correo,

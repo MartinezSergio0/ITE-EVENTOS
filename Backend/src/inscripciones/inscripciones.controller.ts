@@ -24,6 +24,7 @@ import { GuardarAsistenciaDto } from './dto/guardar-asistencia.dto';
 import { ActualizarParticipanteDto } from './dto/actualizar-participante.dto';
 import { AuthGuard } from '../auth/auth.guard';
 
+//Define las rutas para cada evento especifico
 @Controller('eventos/:eventoId/inscripciones')
 export class InscripcionesController {
   constructor(private readonly service: InscripcionesService) {}
@@ -32,6 +33,7 @@ export class InscripcionesController {
   // PUBLICO — registro y consulta participante
   // =====================================================
 
+  //registro de participantes
   @Post()
   crear(
     @Param('eventoId', ParseIntPipe) eventoId: number,
@@ -40,13 +42,13 @@ export class InscripcionesController {
     return this.service.crear(dto, eventoId);
   }
 
-  // Cupos de talleres y visitas (nombre, capacidad, ocupados, disponibles)
+  // Cupos de talleres y visitas 
   @Get('cupos')
   obtenerCupos(@Param('eventoId', ParseIntPipe) eventoId: number) {
     return this.service.obtenerCupos(eventoId);
   }
 
-  // QR del folio como imagen PNG: GET /eventos/5/inscripciones/qr/<folio>
+  // genera QR del folio, devuelve imagen PNG
   @Header('Cache-Control', 'private, max-age=86400')
   @Get('qr/:folio')
   async obtenerQr(
@@ -57,7 +59,7 @@ export class InscripcionesController {
     return new StreamableFile(png, { type: 'image/png' });
   }
 
-  // Constancia 
+  // genera la Constancia si cumple con los requisitos de asistencia
   @Get('constancia/:folio/estado')
   estadoConstancia(
     @Param('eventoId', ParseIntPipe) eventoId: number,
@@ -66,7 +68,7 @@ export class InscripcionesController {
     return this.service.estadoConstancia(eventoId, folio);
   }
 
-  // Descarga la constancia en PDF..
+  // Descarga la constancia en PDF
   @Header('Cache-Control', 'no-store')
   @Get('constancia/:folio')
   async constancia(
@@ -81,6 +83,7 @@ export class InscripcionesController {
     });
   }
 
+  // busca un participante por su folio
   @Get('buscar')
   buscarPorFolio(
     @Param('eventoId', ParseIntPipe) eventoId: number,
@@ -89,11 +92,13 @@ export class InscripcionesController {
     return this.service.buscarPorFolio(eventoId, folio);
   }
 
+  // busca un participante por su referencia bancaria (formato escala)
   @Get('referencia/:referencia')
   buscarPorReferencia(@Param('referencia') referencia: string) {
     return this.service.buscarPorReferencia(referencia);
   }
 
+  // recibe comprobante de pago
   @Post('comprobante')
   @UseInterceptors(FileInterceptor('archivo'))
   subirComprobante(
@@ -105,11 +110,13 @@ export class InscripcionesController {
       throw new BadRequestException('Debes adjuntar el comprobante.');
     }
 
+    // formatos aceptados
     const tiposPermitidos = ['image/jpeg', 'image/png', 'application/pdf'];
     if (!tiposPermitidos.includes(file.mimetype)) {
       throw new BadRequestException('El comprobante debe ser JPG, PNG o PDF.');
     }
 
+    // limite de tamano
     if (file.size > 5 * 1024 * 1024) {
       throw new BadRequestException('El comprobante no puede superar los 5 MB.');
     }
@@ -117,6 +124,7 @@ export class InscripcionesController {
     return this.service.subirComprobante(eventoId, dto, file);
   }
 
+  // busca el folio usando el correo
   @Get('folio')
   buscarPorCorreo(
     @Param('eventoId', ParseIntPipe) eventoId: number,
@@ -126,15 +134,17 @@ export class InscripcionesController {
   }
 
   // =====================================================
-  // ADMIN — (AuthGuard)
+  // ADMIN — AuthGuard (requiere token)
   // =====================================================
 
+  // obtiene los participantes registrados en un evento
   @UseGuards(AuthGuard)
   @Get('admin/participantes')
   listarParticipantes(@Param('eventoId', ParseIntPipe) eventoId: number) {
     return this.service.listarParticipantes(eventoId);
   }
 
+  // para aprobar manualmente los pagos
   @UseGuards(AuthGuard)
   @Patch('admin/:folio/aprobar')
   aprobarPago(
@@ -144,6 +154,7 @@ export class InscripcionesController {
     return this.service.aprobarPago(eventoId, folio);
   }
 
+  // rechazar los pagos
   @UseGuards(AuthGuard)
   @Patch('admin/:folio/rechazar')
   rechazarPago(
@@ -153,6 +164,7 @@ export class InscripcionesController {
     return this.service.rechazarPago(eventoId, folio);
   }
 
+  // actualiza la informacion de un participante
   @UseGuards(AuthGuard)
   @Patch('admin/:folio')
   actualizarParticipante(
@@ -163,6 +175,8 @@ export class InscripcionesController {
     return this.service.actualizarParticipante(eventoId, folio, dto);
   }
 
+  // genera y descarga la constancia como administrador
+  // permite forzar la constancia
   @UseGuards(AuthGuard)
   @Header('Cache-Control', 'no-store')
   @Get('admin/:folio/constancia')
@@ -183,12 +197,14 @@ export class InscripcionesController {
     });
   }
 
+  // estado de la plantilla (constancia)
   @UseGuards(AuthGuard)
   @Get('admin/constancia/plantilla')
   estadoPlantilla(@Param('eventoId', ParseIntPipe) eventoId: number) {
     return this.service.estadoPlantilla(eventoId);
   }
 
+  // sube una plantilla de constancia (solo PDF)
   @UseGuards(AuthGuard)
   @Post('admin/constancia/plantilla')
   @UseInterceptors(
@@ -209,18 +225,21 @@ export class InscripcionesController {
     return this.service.subirPlantilla(eventoId, file);
   }
 
+  // elimina la plantilla (usa default)
   @UseGuards(AuthGuard)
   @Delete('admin/constancia/plantilla')
   restablecerPlantilla(@Param('eventoId', ParseIntPipe) eventoId: number) {
     return this.service.restablecerPlantilla(eventoId);
   }
 
+  // obtiene las opciones de pase de lista
   @UseGuards(AuthGuard)
   @Get('admin/asistencia/opciones')
   opcionesAsistencia(@Param('eventoId', ParseIntPipe) eventoId: number) {
     return this.service.opcionesAsistencia(eventoId);
   }
 
+  //consulta las asistencias en una fecha especifica
   @UseGuards(AuthGuard)
   @Get('admin/asistencia')
   obtenerAsistencia(
@@ -234,6 +253,7 @@ export class InscripcionesController {
     );
   }
 
+  // guarda los cambios realizados en las listas de asistencia
   @UseGuards(AuthGuard)
   @Put('admin/asistencia')
   guardarAsistencia(

@@ -6,22 +6,26 @@ import { PrismaService } from '../prisma/prisma.service';
 export class EventosService {
   constructor(private prisma: PrismaService) {}
 
+  //obtiene las categorias de un slug
   async listarCategorias() {
     return this.prisma.tipo_evento.findMany({
         where: { slug: { not: null } },
         orderBy: { id: 'asc' },
     });
   }
+  //busca slug de la categoria por id
   private async slugPorTipoId(tipoId: number): Promise<string> {
     const tipo = await this.prisma.tipo_evento.findUnique({ where: { id: tipoId } });
     return tipo?.slug ?? '';
   }
     
+  //busca id de categoria por slug
   private async tipoIdPorSlug(slug: string): Promise<number | null> {
     const tipo = await this.prisma.tipo_evento.findFirst({ where: { slug } });
     return tipo?.id ?? null;
   }
 
+  //obtiene los eventos de una categoria  
     async listarPorCategoria(slug: string) {
     const tipoId = await this.tipoIdPorSlug(slug);
     if (!tipoId) return [];
@@ -31,9 +35,11 @@ export class EventosService {
         orderBy: { inicio: 'asc' },
     });
 
+    //formatea
     return Promise.all(eventos.map((e) => this.mapListado(e)));
     }
 
+    // busca las actividades de un evento (ocupa id)
     async obtenerPorId(id: number) {
     const evento = await this.prisma.evento.findUnique({
         where: { id },
@@ -88,7 +94,7 @@ export class EventosService {
         })) ?? [],
     };
     }
-
+  // ruta dependiendo del ID (temp: hay formularios especificos)
   private registerRouteFor(id: number): string {
     if (id === 4) return '/registro-escala';
     else if (id === 5) return '/registro-argos';
@@ -108,6 +114,7 @@ export class EventosService {
     }
     return `${i.getDate()} de ${meses[i.getMonth()]} al ${f.getDate()} de ${meses[f.getMonth()]}`;
   }
+  // formatea 12 horas
   private formatearHora(fecha: Date): string {
     return new Date(fecha).toLocaleTimeString('es-MX', {
         hour: '2-digit',

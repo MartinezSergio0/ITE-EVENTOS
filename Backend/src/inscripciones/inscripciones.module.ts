@@ -4,7 +4,7 @@ import { InscripcionesService } from './inscripciones.service';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule], // importa el modulo de autenticacion
   controllers: [InscripcionesController],
   providers: [InscripcionesService],
 })

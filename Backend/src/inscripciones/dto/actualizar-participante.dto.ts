@@ -1,5 +1,6 @@
 import { IsEmail, IsOptional, IsString, MaxLength } from 'class-validator';
 
+// DTO para validar los datos opcionales al actualizar
 export class ActualizarParticipanteDto {
   @IsOptional() @IsString() @MaxLength(100) nombre?: string;
   @IsOptional() @IsString() @MaxLength(15) matricula?: string;

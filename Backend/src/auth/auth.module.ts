@@ -6,6 +6,7 @@ import { AuthGuard } from './auth.guard';
 
 @Module({
   imports: [
+    //Clave JWT Secret [8 horas]
     JwtModule.register({
       global: true,
       secret: process.env.JWT_SECRET,

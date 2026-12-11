@@ -7,7 +7,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-
+//habilita CORS
   app.enableCors({
     origin: 'https://ite-eventos.vercel.app',
   });
